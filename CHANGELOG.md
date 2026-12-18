@@ -3,6 +3,11 @@
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les numéros de
 version suivent [SemVer](https://semver.org/lang/fr/).
 
+## [0.2.1] - 2026-12-18
+
+### Modifié
+- Mise à jour de `windows-sys` (0.61 vers 0.101).
+
 ## [0.2.0] - 2026-12-18
 
 ### Ajouté
@@ -38,4 +43,5 @@ version suivent [SemVer](https://semver.org/lang/fr/).
 - Masquage de la vraie manette avec HidHide.
 - Réduction dans la zone de notification.
 
+[0.2.1]: https://github.com/luoxthedev/ds4rust/releases/tag/v0.2.1
 [0.2.0]: https://github.com/luoxthedev/ds4rust/releases/tag/v0.2.0
