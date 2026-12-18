@@ -101,9 +101,10 @@ Correspondance par défaut (sortie Xbox 360) :
 
 ## Publier une version
 
-1. Mets à jour `version` dans `Cargo.toml` et ajoute la section dans `CHANGELOG.md`.
-2. `git tag v0.2.1 && git push origin v0.2.1` : le workflow « Release » compile `ds4rust.exe`
-   sur Windows et publie la release avec l'exe, un zip et les sommes SHA-256.
+Mets à jour `version` dans `Cargo.toml`, ajoute la section correspondante dans `CHANGELOG.md`,
+puis pousse sur `main` : le workflow « Release » voit la nouvelle version, compile `ds4rust.exe`
+sur Windows, crée le tag `vX.Y.Z` et publie la release (exe, zip et sommes SHA-256, avec les
+notes du CHANGELOG). Pousser un tag `vX.Y.Z` à la main marche aussi.
 
 Chaque push sur `main` et chaque pull request passent par la CI : formatage, clippy, tests et
 build Windows (l'exe compilé est disponible dans les artefacts du workflow).

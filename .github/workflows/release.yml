@@ -1,44 +1,62 @@
 name: Release
 
-# Pousser un tag de version (par exemple `git tag v0.2.1 && git push origin v0.2.1`)
-# compile ds4rust.exe et publie la release GitHub correspondante.
+# Publie une release GitHub avec ds4rust.exe :
+# - automatiquement quand la version de Cargo.toml change sur main (le tag vX.Y.Z est créé) ;
+# - ou quand on pousse un tag de version (`git tag v0.2.1 && git push origin v0.2.1`) ;
+# - ou à la main depuis l'onglet Actions (version actuelle de main, si elle n'est pas déjà publiée).
 on:
   push:
+    branches: [main]
     tags: ["v*.*.*"]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "Tag existant à (re)publier, par exemple v0.2.0"
-        required: true
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  release:
-    name: Build et publication
-    runs-on: windows-latest
-    env:
-      TAG: ${{ inputs.tag || github.ref_name }}
+  check:
+    name: Version à publier
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      publish: ${{ steps.v.outputs.publish }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.TAG }}
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-
-      - name: Vérifier que le tag correspond à la version de Cargo.toml
-        shell: bash
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n1)
-          if [ "v$version" != "$TAG" ]; then
-            echo "::error::Le tag $TAG ne correspond pas à la version $version de Cargo.toml"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$version" ]; then
+            echo "::error::Le tag ${GITHUB_REF_NAME} ne correspond pas à la version $version de Cargo.toml"
             exit 1
           fi
-          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "La release v$version existe déjà : rien à publier."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  release:
+    name: Build et publication
+    needs: check
+    if: needs.check.outputs.publish == 'true'
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
 
       - name: Tests
         run: cargo test --locked
@@ -69,7 +87,8 @@ jobs:
       - name: Publier la release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ env.TAG }}
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
           name: DS4Rust ${{ env.VERSION }}
           body_path: dist/notes.md
           files: |
