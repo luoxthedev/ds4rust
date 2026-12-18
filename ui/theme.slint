@@ -1,0 +1,579 @@
+// Thème de DS4Rust : couleurs, icônes et composants réutilisables.
+
+import { Palette, Slider, Switch, ComboBox } from "std-widgets.slint";
+
+export global Theme {
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+    out property <color> window-bg: dark ? #15161a : #f2f3f6;
+    out property <color> sidebar-bg: dark ? #1b1c21 : #e9ebf0;
+    out property <color> card-bg: dark ? #212329 : #ffffff;
+    out property <color> card-alt: dark ? #262931 : #f6f7f9;
+    out property <color> card-border: dark ? #ffffff10 : #0000000d;
+    out property <color> hover: dark ? #ffffff0d : #0000000a;
+    out property <color> pressed: dark ? #ffffff08 : #00000006;
+    out property <color> text: dark ? #f1f2f4 : #17191e;
+    out property <color> text-muted: dark ? #a3a7b1 : #5b606c;
+    out property <color> text-faint: dark ? #6c717c : #8b909b;
+    out property <color> accent: Palette.accent-background;
+    out property <color> accent-text: Palette.accent-foreground;
+    out property <color> good: dark ? #4ade80 : #16a34a;
+    out property <color> warn: dark ? #fbbf24 : #d97706;
+    out property <color> bad: dark ? #f87171 : #dc2626;
+    out property <color> track: dark ? #ffffff14 : #0000000f;
+    out property <color> shell: dark ? #e7e9ee : #ffffff;
+    out property <color> shell-line: dark ? #00000000 : #00000026;
+    out property <color> shell-dark: #1d1f25;
+    out property <length> radius: 10px;
+}
+
+// Icônes au trait, dans un carré de 24 × 24.
+export global Icons {
+    out property <string> gamepad: "M 6 8 L 18 8 A 4 4 0 0 1 22 12 L 22 14 A 4 4 0 0 1 15 16.6 L 13.5 15 L 10.5 15 L 9 16.6 A 4 4 0 0 1 2 14 L 2 12 A 4 4 0 0 1 6 8 Z M 7 10.5 L 7 13.5 M 5.5 12 L 8.5 12 M 15.5 11 L 15.51 11 M 17.5 13 L 17.51 13";
+    out property <string> layers: "M 12 3 L 21 8 L 12 13 L 3 8 Z M 3 12.5 L 12 17.5 L 21 12.5 M 3 16.5 L 12 21.5 L 21 16.5";
+    out property <string> bolt: "M 13 2 L 4 14 L 11 14 L 10 22 L 19 10 L 12 10 Z";
+    out property <string> gear: "M 19.42 10.37 L 21.92 10.75 L 21.92 13.25 L 19.42 13.63 L 18.40 16.10 L 19.90 18.13 L 18.13 19.90 L 16.10 18.40 L 13.63 19.42 L 13.25 21.92 L 10.75 21.92 L 10.37 19.42 L 7.90 18.40 L 5.87 19.90 L 4.10 18.13 L 5.60 16.10 L 4.58 13.63 L 2.08 13.25 L 2.08 10.75 L 4.58 10.37 L 5.60 7.90 L 4.10 5.87 L 5.87 4.10 L 7.90 5.60 L 10.37 4.58 L 10.75 2.08 L 13.25 2.08 L 13.63 4.58 L 16.10 5.60 L 18.13 4.10 L 19.90 5.87 L 18.40 7.90 Z M 15 12 A 3 3 0 1 0 9 12 A 3 3 0 1 0 15 12 Z";
+    out property <string> list: "M 8 6 L 21 6 M 8 12 L 21 12 M 8 18 L 21 18 M 3.5 6 L 3.51 6 M 3.5 12 L 3.51 12 M 3.5 18 L 3.51 18";
+    out property <string> info: "M 12 21 A 9 9 0 1 0 12 3 A 9 9 0 1 0 12 21 Z M 12 16 L 12 11 M 12 8 L 12.01 8";
+    out property <string> back: "M 15 18 L 9 12 L 15 6";
+    out property <string> bluetooth: "M 7 7 L 17 17 L 12 22 L 12 2 L 17 7 L 7 17";
+    out property <string> usb: "M 9 2 L 9 7 M 15 2 L 15 7 M 6 7 L 18 7 L 18 11 A 6 6 0 0 1 6 11 Z M 12 17 L 12 22";
+    out property <string> rumble: "M 8.5 4 L 15.5 4 A 1.5 1.5 0 0 1 17 5.5 L 17 18.5 A 1.5 1.5 0 0 1 15.5 20 L 8.5 20 A 1.5 1.5 0 0 1 7 18.5 L 7 5.5 A 1.5 1.5 0 0 1 8.5 4 Z M 3 9 L 3 15 M 21 9 L 21 15";
+    out property <string> pulse: "M 3 12 L 7 12 L 10 4 L 14 20 L 17 12 L 21 12";
+    out property <string> power: "M 12 3 L 12 11 M 6.3 6.3 A 8 8 0 1 0 17.7 6.3";
+    out property <string> plus: "M 12 5 L 12 19 M 5 12 L 19 12";
+    out property <string> copy: "M 9 9 L 20 9 L 20 20 L 9 20 Z M 5 15 L 4 15 L 4 4 L 15 4 L 15 5";
+    out property <string> edit: "M 4 20 L 8 20 L 19 9 L 15 5 L 4 16 Z M 13 7 L 17 11";
+    out property <string> trash: "M 4 7 L 20 7 M 9 7 L 9 4 L 15 4 L 15 7 M 6 7 L 7 20 L 17 20 L 18 7";
+    out property <string> import: "M 12 3 L 12 15 M 7 10 L 12 15 L 17 10 M 4 21 L 20 21";
+    out property <string> export: "M 12 15 L 12 3 M 7 8 L 12 3 L 17 8 M 4 21 L 20 21";
+    out property <string> folder: "M 3 6 L 9 6 L 11 8 L 21 8 L 21 19 L 3 19 Z";
+    out property <string> link: "M 14 4 L 20 4 L 20 10 M 20 4 L 11 13 M 18 14 L 18 20 L 4 20 L 4 6 L 10 6";
+    out property <string> target: "M 12 21 A 9 9 0 1 0 12 3 A 9 9 0 1 0 12 21 Z M 12 15 A 3 3 0 1 0 12 9 A 3 3 0 1 0 12 15 Z";
+    out property <string> check: "M 5 12 L 10 17 L 19 7";
+    out property <string> alert: "M 12 3 L 22 20 L 2 20 Z M 12 10 L 12 14 M 12 17 L 12.01 17";
+    out property <string> close: "M 6 6 L 18 18 M 18 6 L 6 18";
+    out property <string> sparkle: "M 12 3 L 13.8 9.2 L 20 11 L 13.8 12.8 L 12 19 L 10.2 12.8 L 4 11 L 10.2 9.2 Z";
+
+    // DualSense vue de face (240 × 160).
+    out property <string> ds-body: "M 88 14 L 152 14 C 170 14 182 16 194 21 C 212 28 222 42 228 64 C 236 94 240 124 231 142 C 224 155 205 157 194 146 C 184 136 177 121 169 109 C 163 100 156 97 147 97 L 93 97 C 84 97 77 100 71 109 C 63 121 56 136 46 146 C 35 157 16 155 9 142 C 0 124 4 94 12 64 C 18 42 28 28 46 21 C 58 16 70 14 88 14 Z";
+    out property <string> ds-center: "M 64 62 C 64 58 67 56 71 56 L 169 56 C 173 56 176 58 176 62 C 177 78 172 92 160 99 L 80 99 C 68 92 63 78 64 62 Z";
+    out property <string> ds-touchpad: "M 87 17 L 153 17 C 157 17 159 19 159 23 L 157 54 C 157 57 155 59 152 59 L 88 59 C 85 59 83 57 83 54 L 81 23 C 81 19 83 17 87 17 Z";
+    out property <string> ds-light: "M 76.5 22 L 79 22 L 80.6 55 L 78.1 55 Z M 161 22 L 163.5 22 L 161.9 55 L 159.4 55 Z";
+    out property <string> ds-dpad: "M 47 44 L 53 44 L 53 51 L 60 51 L 60 57 L 53 57 L 53 64 L 47 64 L 47 57 L 40 57 L 40 51 L 47 51 Z";
+    out property <string> ds-face: "M 185.4 43 A 4.6 4.6 0 1 0 194.6 43 A 4.6 4.6 0 1 0 185.4 43 Z M 195.4 54 A 4.6 4.6 0 1 0 204.6 54 A 4.6 4.6 0 1 0 195.4 54 Z M 185.4 65 A 4.6 4.6 0 1 0 194.6 65 A 4.6 4.6 0 1 0 185.4 65 Z M 175.4 54 A 4.6 4.6 0 1 0 184.6 54 A 4.6 4.6 0 1 0 175.4 54 Z";
+    out property <string> ds-sticks-outer: "M 80.5 79 A 12.5 12.5 0 1 0 105.5 79 A 12.5 12.5 0 1 0 80.5 79 Z M 134.5 79 A 12.5 12.5 0 1 0 159.5 79 A 12.5 12.5 0 1 0 134.5 79 Z";
+    out property <string> ds-sticks-inner: "M 85 79 A 8 8 0 1 0 101 79 A 8 8 0 1 0 85 79 Z M 139 79 A 8 8 0 1 0 155 79 A 8 8 0 1 0 139 79 Z";
+    out property <string> ds-small: "M 116.4 86 A 3.6 3.6 0 1 0 123.6 86 A 3.6 3.6 0 1 0 116.4 86 Z M 114 93 L 126 93 L 126 96 L 114 96 Z M 70 20 L 74 20 L 75 29 L 71 29 Z M 166 20 L 170 20 L 169 29 L 165 29 Z";
+}
+
+// Icône au trait.
+export component Icon inherits Path {
+    in property <string> d;
+    in property <color> color: Theme.text;
+    in property <length> size: 18px;
+    width: size;
+    height: size;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    commands: d;
+    stroke: color;
+    stroke-width: size / 11;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    fill: transparent;
+}
+
+// La DualSense dessinée, avec sa barre lumineuse.
+export component ControllerArt {
+    in property <color> light: #2f6bff;
+    in property <bool> faded;
+    opacity: faded ? 0.45 : 1;
+    preferred-width: 180px;
+    preferred-height: 120px;
+    property <length> w: min(self.width, self.height * 1.5);
+    property <length> h: w / 1.5;
+
+    Rectangle {
+        width: root.w;
+        height: root.h;
+        // Halo de la barre lumineuse.
+        glow := Rectangle {
+            x: parent.width * 0.27;
+            y: parent.height * 0.02;
+            width: parent.width * 0.46;
+            height: parent.height * 0.42;
+            border-radius: self.height / 2;
+            background: @radial-gradient(circle, root.light.with-alpha(root.faded ? 0 : 0.35) 0%, transparent 70%);
+        }
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 240;
+            viewbox-height: 160;
+            commands: Icons.ds-body;
+            fill: Theme.shell;
+            stroke: Theme.shell-line;
+            stroke-width: 1px;
+        }
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 240;
+            viewbox-height: 160;
+            commands: Icons.ds-center;
+            fill: Theme.shell-dark;
+        }
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 240;
+            viewbox-height: 160;
+            commands: Icons.ds-touchpad;
+            fill: Theme.dark ? #d9dce3 : #f1f2f5;
+            stroke: #00000020;
+            stroke-width: 1px;
+        }
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 240;
+            viewbox-height: 160;
+            commands: Icons.ds-light;
+            fill: root.light;
+        }
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 240;
+            viewbox-height: 160;
+            commands: Icons.ds-dpad + " " + Icons.ds-face;
+            fill: #00000000;
+            stroke: #2a2d35;
+            stroke-width: 1.2px;
+        }
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 240;
+            viewbox-height: 160;
+            commands: Icons.ds-sticks-outer;
+            fill: #2b2e36;
+        }
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 240;
+            viewbox-height: 160;
+            commands: Icons.ds-sticks-inner;
+            fill: #3a3e48;
+        }
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 240;
+            viewbox-height: 160;
+            commands: Icons.ds-small;
+            fill: #8a8f9b;
+        }
+    }
+}
+
+export component Card inherits Rectangle {
+    background: Theme.card-bg;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.card-border;
+}
+
+export component PageHeader {
+    in property <string> title;
+    in property <string> subtitle;
+    VerticalLayout {
+        spacing: 4px;
+        Text {
+            text: root.title;
+            font-size: 26px;
+            font-weight: 600;
+            color: Theme.text;
+        }
+        if root.subtitle != "": Text {
+            text: root.subtitle;
+            font-size: 13px;
+            color: Theme.text-muted;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component SectionTitle inherits Text {
+    font-size: 13px;
+    font-weight: 600;
+    color: Theme.text-muted;
+}
+
+// Bouton avec icône. `primary` : fond de couleur d'accent ; `quiet` : sans fond.
+export component ActionButton inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> primary;
+    in property <bool> quiet;
+    in property <bool> danger;
+    in property <bool> enabled: true;
+    in property <string> tooltip;
+    callback clicked;
+    property <color> fg: !root.enabled ? Theme.text-faint : root.primary ? Theme.accent-text : root.danger ? Theme.bad : Theme.text;
+    height: 34px;
+    min-width: root.text == "" ? 34px : 0px;
+    horizontal-stretch: 0;
+    border-radius: 7px;
+    background: root.primary ? (ta.pressed ? Theme.accent.darker(0.1) : ta.has-hover ? Theme.accent.brighter(0.08) : Theme.accent)
+        : root.quiet ? (ta.pressed ? Theme.pressed : ta.has-hover ? Theme.hover : transparent)
+        : (ta.pressed ? Theme.card-alt.darker(0.03) : ta.has-hover ? Theme.card-alt.brighter(0.04) : Theme.card-alt);
+    border-width: root.primary || root.quiet ? 0px : 1px;
+    border-color: Theme.card-border;
+    opacity: root.enabled ? 1 : 0.6;
+    animate background { duration: 120ms; }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+    if root.tooltip != "": Tooltip {
+        text: @markdown("\{root.tooltip}");
+    }
+
+    HorizontalLayout {
+        padding-left: root.text == "" ? 8px : 12px;
+        padding-right: root.text == "" ? 8px : 14px;
+        spacing: 7px;
+        alignment: center;
+        if root.icon != "": VerticalLayout {
+            alignment: center;
+            Icon {
+                d: root.icon;
+                size: 16px;
+                color: root.fg;
+            }
+        }
+        if root.text != "": Text {
+            text: root.text;
+            color: root.fg;
+            font-size: 13px;
+            font-weight: root.primary ? 600 : 500;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// Petite étiquette arrondie.
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <color> tone: Theme.text-muted;
+    in property <bool> filled;
+    height: 24px;
+    horizontal-stretch: 0;
+    border-radius: 12px;
+    background: root.filled ? root.tone.with-alpha(0.16) : Theme.card-alt;
+    border-width: root.filled ? 0px : 1px;
+    border-color: Theme.card-border;
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 10px;
+        spacing: 5px;
+        if root.icon != "": VerticalLayout {
+            alignment: center;
+            Icon {
+                d: root.icon;
+                size: 13px;
+                color: root.tone;
+            }
+        }
+        Text {
+            text: root.text;
+            color: root.filled ? root.tone : Theme.text-muted;
+            font-size: 12px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// Jauge de batterie.
+export component BatteryGauge {
+    in property <int> percent: -1;
+    in property <bool> charging;
+    in property <bool> low;
+    property <color> fill: root.charging ? Theme.accent : root.low ? Theme.bad : root.percent <= 35 ? Theme.warn : Theme.good;
+    width: 30px;
+    height: 15px;
+    horizontal-stretch: 0;
+    Rectangle {
+        x: 0;
+        width: 27px;
+        border-radius: 4px;
+        border-width: 1.5px;
+        border-color: Theme.text-muted;
+        Rectangle {
+            x: 3px;
+            y: 3px;
+            height: parent.height - 6px;
+            width: root.percent < 0 ? 0px : max(2px, (parent.width - 6px) * min(root.percent, 100) / 100);
+            border-radius: 2px;
+            background: root.fill;
+        }
+    }
+    Rectangle {
+        x: 27.5px;
+        y: 4.5px;
+        width: 2.5px;
+        height: 6px;
+        border-radius: 1px;
+        background: Theme.text-muted;
+    }
+}
+
+// Ligne de réglage : titre et description à gauche, contrôle à droite.
+export component SettingRow inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <string> icon;
+    in property <bool> enabled: true;
+    background: Theme.card-bg;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Theme.card-border;
+    opacity: root.enabled ? 1 : 0.55;
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 16px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 16px;
+        if root.icon != "": VerticalLayout {
+            alignment: center;
+            Icon {
+                d: root.icon;
+                size: 20px;
+                color: Theme.text-muted;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            min-height: 42px;
+            Text {
+                text: root.title;
+                font-size: 13px;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            if root.subtitle != "": Text {
+                text: root.subtitle;
+                font-size: 12px;
+                color: Theme.text-muted;
+                wrap: word-wrap;
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 10px;
+            horizontal-stretch: 0;
+            @children
+        }
+    }
+}
+
+export component SwitchRow inherits SettingRow {
+    in-out property <bool> checked;
+    callback toggled(bool);
+    VerticalLayout {
+        alignment: center;
+        Switch {
+            enabled: root.enabled;
+            checked <=> root.checked;
+            toggled => {
+                root.toggled(self.checked);
+            }
+        }
+    }
+}
+
+export component ComboRow inherits SettingRow {
+    in property <[string]> model;
+    in-out property <int> current-index;
+    in property <length> combo-width: 230px;
+    callback selected(int);
+    VerticalLayout {
+        alignment: center;
+        ComboBox {
+            width: root.combo-width;
+            enabled: root.enabled;
+            model: root.model;
+            current-index <=> root.current-index;
+            selected => {
+                root.selected(self.current-index);
+            }
+        }
+    }
+}
+
+export component SliderRow inherits SettingRow {
+    in property <float> minimum: 0;
+    in property <float> maximum: 100;
+    in-out property <float> value;
+    in property <string> unit;
+    in property <int> decimals: 0;
+    // Pas d'arrondi : 0 = aucun.
+    in property <float> step: 0;
+    callback released(float);
+    property <float> factor: root.decimals == 0 ? 1 : root.decimals == 1 ? 10 : 100;
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: end;
+        Slider {
+            width: 210px;
+            enabled: root.enabled;
+            minimum: root.minimum;
+            maximum: root.maximum;
+            step: root.step > 0 ? root.step : 1;
+            value <=> root.value;
+            changed(v) => {
+                if root.step > 0 {
+                    root.value = round(v / root.step) * root.step;
+                }
+            }
+            released(v) => {
+                root.released(root.value);
+            }
+        }
+        Rectangle {
+            width: 66px;
+            Text {
+                width: 100%;
+                text: "\{round(root.value * root.factor) / root.factor}\{root.unit}";
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                color: Theme.text;
+                font-size: 13px;
+                font-weight: 500;
+            }
+        }
+    }
+}
+
+// Bandeau d'information (0 = info, 1 = avertissement, 2 = erreur).
+export component Banner inherits Rectangle {
+    in property <int> kind;
+    in property <string> text;
+    in property <string> action;
+    callback clicked;
+    property <color> tone: root.kind == 2 ? Theme.bad : root.kind == 1 ? Theme.warn : Theme.accent;
+    min-height: 48px;
+    border-radius: 8px;
+    background: root.tone.with-alpha(Theme.dark ? 0.12 : 0.09);
+    border-width: 1px;
+    border-color: root.tone.with-alpha(0.35);
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 8px;
+        padding-top: 7px;
+        padding-bottom: 7px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                d: root.kind == 0 ? Icons.info : Icons.alert;
+                size: 18px;
+                color: root.tone;
+            }
+        }
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-size: 13px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if root.action != "": VerticalLayout {
+            alignment: center;
+            ActionButton {
+                text: root.action;
+                icon: Icons.link;
+                quiet: true;
+                clicked => {
+                    root.clicked();
+                }
+            }
+        }
+    }
+}
+
+// Choix de couleur : pastilles prédéfinies.
+export component Swatch inherits Rectangle {
+    in property <color> value;
+    in property <bool> selected;
+    callback clicked;
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    background: root.value;
+    border-width: root.selected ? 3px : 1px;
+    border-color: root.selected ? Theme.text : Theme.card-border;
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// Onglets en forme de pilules.
+export component Pills {
+    in property <[string]> items;
+    in-out property <int> current;
+    callback changed(int);
+    height: 36px;
+    Rectangle {
+        background: Theme.card-alt;
+        border-radius: 9px;
+        border-width: 1px;
+        border-color: Theme.card-border;
+        HorizontalLayout {
+            padding: 3px;
+            spacing: 2px;
+            for item[i] in root.items: Rectangle {
+                border-radius: 7px;
+                background: i == root.current ? Theme.card-bg : ta.has-hover ? Theme.hover : transparent;
+                drop-shadow-blur: i == root.current ? 4px : 0px;
+                drop-shadow-color: #0000001f;
+                drop-shadow-offset-y: 1px;
+                animate background { duration: 120ms; }
+                ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.current = i;
+                        root.changed(i);
+                    }
+                }
+                label := Text {
+                    width: 100%;
+                    height: 100%;
+                    text: item;
+                    font-size: 13px;
+                    font-weight: i == root.current ? 600 : 400;
+                    color: i == root.current ? Theme.text : Theme.text-muted;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                min-width: label.preferred-width + 16px;
+                preferred-width: label.preferred-width + 28px;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+}

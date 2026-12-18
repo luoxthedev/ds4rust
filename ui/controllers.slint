@@ -1,0 +1,645 @@
+// Page « Manettes » et page de test des entrées en direct.
+
+import { ComboBox, ScrollView } from "std-widgets.slint";
+import { Theme, Icons, Icon, Card, PageHeader, ActionButton, Chip, BatteryGauge, Banner, ControllerArt, SectionTitle } from "theme.slint";
+import { App, Live, SlotData } from "data.slint";
+
+component ControllerCard inherits Card {
+    in-out property <SlotData> data;
+    property <color> status-color: root.data.pad-state == 1 ? Theme.good : root.data.pad-state == 3 ? Theme.bad : Theme.text-faint;
+    min-height: 196px;
+
+    VerticalLayout {
+        padding: 18px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 20px;
+            Rectangle {
+                width: 168px;
+                height: 112px;
+                border-radius: 10px;
+                background: @linear-gradient(160deg, root.data.light.with-alpha(Theme.dark ? 0.22 : 0.16) 0%, Theme.card-alt 75%);
+                ControllerArt {
+                    width: 150px;
+                    height: 100px;
+                    light: root.data.light;
+                }
+            }
+            VerticalLayout {
+                spacing: 8px;
+                horizontal-stretch: 1;
+                HorizontalLayout {
+                    spacing: 10px;
+                    Text {
+                        text: root.data.title;
+                        font-size: 18px;
+                        font-weight: 600;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: root.data.model;
+                        font-size: 13px;
+                        color: Theme.text-muted;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        horizontal-stretch: 0;
+                        VerticalLayout {
+                            alignment: center;
+                            BatteryGauge {
+                                percent: root.data.battery;
+                                charging: root.data.charging;
+                                low: root.data.battery-low;
+                            }
+                        }
+                        Text {
+                            text: root.data.battery-text;
+                            font-size: 13px;
+                            font-weight: 500;
+                            color: root.data.battery-low ? Theme.bad : Theme.text;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Chip {
+                        text: root.data.link;
+                        icon: root.data.bluetooth ? Icons.bluetooth : Icons.usb;
+                        tone: Theme.accent;
+                        filled: true;
+                    }
+                    if root.data.charging: Chip {
+                        text: "En charge";
+                        icon: Icons.bolt;
+                        tone: Theme.good;
+                        filled: true;
+                    }
+                    if root.data.rate > 0: Chip {
+                        text: "\{root.data.rate} rapports/s";
+                        icon: Icons.pulse;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Text {
+                        text: "Profil";
+                        font-size: 13px;
+                        color: Theme.text-muted;
+                        vertical-alignment: center;
+                    }
+                    ComboBox {
+                        width: 220px;
+                        model: App.profiles;
+                        current-index <=> root.data.profile-index;
+                        selected => {
+                            App.set-slot-profile(root.data.slot, self.current-index);
+                        }
+                    }
+                    if root.data.auto-profile: VerticalLayout {
+                        alignment: center;
+                        Chip {
+                            text: "Automatique";
+                            icon: Icons.bolt;
+                            tone: Theme.warn;
+                            filled: true;
+                        }
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 4px;
+                            background: root.status-color;
+                        }
+                    }
+                    Text {
+                        text: root.data.pad-text;
+                        font-size: 13px;
+                        color: root.data.pad-state == 3 ? Theme.bad : Theme.text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.card-border;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            ActionButton {
+                text: "Tester les vibrations";
+                icon: Icons.rumble;
+                clicked => {
+                    App.test-rumble(root.data.slot);
+                }
+            }
+            ActionButton {
+                text: "Entrées en direct";
+                icon: Icons.pulse;
+                clicked => {
+                    App.open-live(root.data.slot);
+                }
+            }
+            ActionButton {
+                text: "Modifier le profil";
+                icon: Icons.edit;
+                clicked => {
+                    App.edit-profile(root.data.profile-index);
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+            if root.data.bluetooth: ActionButton {
+                text: "Déconnecter";
+                icon: Icons.power;
+                quiet: true;
+                clicked => {
+                    App.disconnect(root.data.slot);
+                }
+            }
+        }
+    }
+}
+
+component EmptyState inherits Card {
+    vertical-stretch: 1;
+    VerticalLayout {
+        alignment: center;
+        spacing: 14px;
+        padding: 32px;
+        HorizontalLayout {
+            alignment: center;
+            ControllerArt {
+                width: 240px;
+                height: 160px;
+                light: Theme.accent;
+                faded: true;
+            }
+        }
+        Text {
+            text: "Aucune manette connectée";
+            font-size: 18px;
+            font-weight: 600;
+            color: Theme.text;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: "Branche ta DualSense avec un câble USB, ou connecte-la en Bluetooth.\nPour l'appairer : maintiens PS et Create jusqu'à ce que la lumière clignote,\npuis ajoute-la dans Paramètres Windows > Bluetooth.";
+            font-size: 13px;
+            color: Theme.text-muted;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component ControllersPage {
+    VerticalLayout {
+        padding: 28px;
+        padding-bottom: 20px;
+        spacing: 16px;
+        PageHeader {
+            title: "Manettes";
+            subtitle: App.slots.length == 0 ? "DS4Rust attend ta manette." : App.slots.length == 1 ? "1 manette connectée" : "\{App.slots.length} manettes connectées";
+        }
+        if App.bus-missing: Banner {
+            kind: 2;
+            text: App.bus-error != "" ? "ViGEmBus : " + App.bus-error : "ViGEmBus n'est pas installé : les jeux ne verront pas de manette virtuelle. Installe-le puis redémarre le PC.";
+            action: "Télécharger";
+            clicked => {
+                App.open-url("https://github.com/nefarius/ViGEmBus/releases/latest");
+            }
+        }
+        if App.ds4windows: Banner {
+            kind: 1;
+            text: "DS4Windows est ouvert : ferme-le pour éviter les doubles entrées.";
+        }
+        if App.hide-problem == 1: Banner {
+            kind: 0;
+            text: "HidHide n'est pas installé : certains jeux verront aussi la vraie manette (doubles entrées).";
+            action: "Télécharger";
+            clicked => {
+                App.open-url("https://github.com/nefarius/HidHide/releases/latest");
+            }
+        }
+        if App.hide-problem >= 2: Banner {
+            kind: 1;
+            text: App.hide-text;
+        }
+        if App.slots.length == 0: EmptyState { }
+        if App.slots.length > 0: ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                spacing: 12px;
+                padding-right: 14px;
+                alignment: start;
+                for slot in App.slots: ControllerCard {
+                    data <=> slot;
+                }
+            }
+        }
+    }
+}
+
+// ----- Entrées en direct -------------------------------------------------------------
+
+component StickView {
+    in property <string> label;
+    in property <float> sx;
+    in property <float> sy;
+    in property <float> out-x;
+    in property <float> out-y;
+    in property <bool> pressed;
+    width: 150px;
+    VerticalLayout {
+        spacing: 8px;
+        Rectangle {
+            width: 150px;
+            height: 150px;
+            border-radius: 75px;
+            background: Theme.card-alt;
+            border-width: root.pressed ? 2px : 1px;
+            border-color: root.pressed ? Theme.accent : Theme.card-border;
+            Rectangle {
+                width: 1px;
+                height: parent.height - 20px;
+                background: Theme.track;
+            }
+            Rectangle {
+                height: 1px;
+                width: parent.width - 20px;
+                background: Theme.track;
+            }
+            // Ce que reçoit la manette virtuelle (anneau).
+            Rectangle {
+                x: parent.width / 2 + root.out-x * 62px - 9px;
+                y: parent.height / 2 - root.out-y * 62px - 9px;
+                width: 18px;
+                height: 18px;
+                border-radius: 9px;
+                border-width: 2px;
+                border-color: Theme.accent.with-alpha(0.7);
+            }
+            // Position brute du stick.
+            Rectangle {
+                x: parent.width / 2 + root.sx * 62px - 6px;
+                y: parent.height / 2 - root.sy * 62px - 6px;
+                width: 12px;
+                height: 12px;
+                border-radius: 6px;
+                background: Theme.text;
+            }
+        }
+        Text {
+            text: root.label;
+            horizontal-alignment: center;
+            font-size: 12px;
+            color: Theme.text-muted;
+        }
+    }
+}
+
+component TriggerBar {
+    in property <string> label;
+    in property <float> value;
+    in property <float> out-value;
+    width: 44px;
+    VerticalLayout {
+        spacing: 8px;
+        Rectangle {
+            width: 28px;
+            height: 150px;
+            border-radius: 6px;
+            background: Theme.card-alt;
+            border-width: 1px;
+            border-color: Theme.card-border;
+            clip: true;
+            Rectangle {
+                y: parent.height - self.height;
+                height: parent.height * root.value;
+                background: Theme.accent.with-alpha(0.85);
+            }
+            Rectangle {
+                y: parent.height - parent.height * root.out-value - 1px;
+                height: 2px;
+                background: Theme.text;
+                visible: root.out-value > 0;
+            }
+        }
+        Text {
+            text: root.label;
+            horizontal-alignment: center;
+            font-size: 12px;
+            color: Theme.text-muted;
+        }
+    }
+}
+
+component Gauge {
+    in property <string> label;
+    in property <float> value;
+    in property <float> range: 360;
+    in property <string> unit;
+    HorizontalLayout {
+        spacing: 10px;
+        Text {
+            width: 64px;
+            text: root.label;
+            font-size: 12px;
+            color: Theme.text-muted;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            height: 8px;
+            horizontal-stretch: 1;
+            border-radius: 4px;
+            background: Theme.track;
+            Rectangle {
+                x: root.value >= 0 ? parent.width / 2 : parent.width / 2 - self.width;
+                width: min(1, abs(root.value) / root.range) * parent.width / 2;
+                border-radius: 4px;
+                background: Theme.accent;
+            }
+            Rectangle {
+                width: 1px;
+                height: 12px;
+                background: Theme.text-faint;
+            }
+        }
+        Text {
+            width: 74px;
+            text: "\{round(root.value * 10) / 10}\{root.unit}";
+            font-size: 12px;
+            color: Theme.text;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component ButtonChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> on;
+    height: 30px;
+    min-width: 64px;
+    border-radius: 7px;
+    background: root.on ? Theme.accent : Theme.card-alt;
+    border-width: 1px;
+    border-color: root.on ? Theme.accent : Theme.card-border;
+    animate background { duration: 60ms; }
+    Text {
+        text: root.label;
+        font-size: 12px;
+        font-weight: 500;
+        color: root.on ? Theme.accent-text : Theme.text-muted;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component LivePage {
+    property <int> count: Live.edge ? 23 : 19;
+    VerticalLayout {
+        padding: 28px;
+        spacing: 16px;
+        HorizontalLayout {
+            spacing: 12px;
+            ActionButton {
+                icon: Icons.back;
+                clicked => {
+                    App.close-live();
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Text {
+                    text: Live.title;
+                    font-size: 22px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+            VerticalLayout {
+                alignment: center;
+                Chip {
+                    text: Live.d.rate > 0 ? "\{Live.d.rate} rapports/s" : "En attente…";
+                    icon: Icons.pulse;
+                }
+            }
+        }
+        ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                spacing: 14px;
+                padding-right: 14px;
+                padding-bottom: 20px;
+                Card {
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 14px;
+                        SectionTitle {
+                            text: "Sticks et gâchettes";
+                        }
+                        HorizontalLayout {
+                            spacing: 28px;
+                            alignment: center;
+                            TriggerBar {
+                                label: "L2";
+                                value: Live.d.l2;
+                                out-value: Live.d.out-l2;
+                            }
+                            StickView {
+                                label: "Stick gauche";
+                                sx: Live.d.lx;
+                                sy: Live.d.ly;
+                                out-x: Live.d.out-lx;
+                                out-y: Live.d.out-ly;
+                                pressed: Live.pressed.length > 10 && Live.pressed[10];
+                            }
+                            StickView {
+                                label: "Stick droit";
+                                sx: Live.d.rx;
+                                sy: Live.d.ry;
+                                out-x: Live.d.out-rx;
+                                out-y: Live.d.out-ry;
+                                pressed: Live.pressed.length > 11 && Live.pressed[11];
+                            }
+                            TriggerBar {
+                                label: "R2";
+                                value: Live.d.r2;
+                                out-value: Live.d.out-r2;
+                            }
+                        }
+                        Text {
+                            text: "Point plein : position réelle. Anneau : ce que reçoit le jeu (après zone morte et courbe).";
+                            font-size: 12px;
+                            color: Theme.text-faint;
+                            horizontal-alignment: center;
+                        }
+                    }
+                }
+                Card {
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 12px;
+                        SectionTitle {
+                            text: "Boutons";
+                        }
+                        for row in ceil(root.count / 8): HorizontalLayout {
+                            spacing: 8px;
+                            for i in 8: Rectangle {
+                                horizontal-stretch: 1;
+                                min-width: 64px;
+                                preferred-width: 90px;
+                                height: 30px;
+                                if row * 8 + i < root.count: ButtonChip {
+                                    width: parent.width;
+                                    height: parent.height;
+                                    label: Live.labels[row * 8 + i];
+                                    on: Live.pressed.length > row * 8 + i && Live.pressed[row * 8 + i];
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 14px;
+                    Card {
+                        horizontal-stretch: 1;
+                        VerticalLayout {
+                            padding: 20px;
+                            spacing: 12px;
+                            alignment: start;
+                            SectionTitle {
+                                text: "Pavé tactile";
+                            }
+                            Rectangle {
+                                height: 150px;
+                                border-radius: 10px;
+                                background: Theme.card-alt;
+                                border-width: 1px;
+                                border-color: Theme.card-border;
+                                if Live.d.t1: Rectangle {
+                                    x: Live.d.t1x * (parent.width - 22px);
+                                    y: Live.d.t1y * (parent.height - 22px);
+                                    width: 22px;
+                                    height: 22px;
+                                    border-radius: 11px;
+                                    background: Theme.accent;
+                                }
+                                if Live.d.t2: Rectangle {
+                                    x: Live.d.t2x * (parent.width - 22px);
+                                    y: Live.d.t2y * (parent.height - 22px);
+                                    width: 22px;
+                                    height: 22px;
+                                    border-radius: 11px;
+                                    background: Theme.good;
+                                }
+                                if !Live.d.t1 && !Live.d.t2: Text {
+                                    text: "Pose un doigt sur le pavé";
+                                    color: Theme.text-faint;
+                                    font-size: 12px;
+                                }
+                            }
+                        }
+                    }
+                    Card {
+                        horizontal-stretch: 1;
+                        VerticalLayout {
+                            padding: 20px;
+                            spacing: 10px;
+                            HorizontalLayout {
+                                SectionTitle {
+                                    text: "Gyroscope et accéléromètre";
+                                    horizontal-stretch: 1;
+                                }
+                                if Live.d.gyro-active: Chip {
+                                    text: "Gyro actif";
+                                    tone: Theme.good;
+                                    filled: true;
+                                }
+                            }
+                            if !Live.d.has-motion: Text {
+                                text: "Pas de données de mouvement (Bluetooth en mode simple ?)";
+                                font-size: 12px;
+                                color: Theme.text-faint;
+                                wrap: word-wrap;
+                            }
+                            Gauge {
+                                label: "Tangage";
+                                value: Live.d.gyro-x;
+                                range: 360;
+                                unit: " °/s";
+                            }
+                            Gauge {
+                                label: "Lacet";
+                                value: Live.d.gyro-y;
+                                range: 360;
+                                unit: " °/s";
+                            }
+                            Gauge {
+                                label: "Roulis";
+                                value: Live.d.gyro-z;
+                                range: 360;
+                                unit: " °/s";
+                            }
+                            Gauge {
+                                label: "Accél. X";
+                                value: Live.d.accel-x;
+                                range: 2;
+                                unit: " g";
+                            }
+                            Gauge {
+                                label: "Accél. Y";
+                                value: Live.d.accel-y;
+                                range: 2;
+                                unit: " g";
+                            }
+                            Gauge {
+                                label: "Accél. Z";
+                                value: Live.d.accel-z;
+                                range: 2;
+                                unit: " g";
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                ActionButton {
+                                    text: "Recalibrer le gyroscope";
+                                    icon: Icons.target;
+                                    clicked => {
+                                        App.recalibrate(App.live-slot);
+                                    }
+                                }
+                            }
+                            Text {
+                                text: "Pose la manette à plat et ne la touche plus pendant 2 secondes.";
+                                font-size: 12px;
+                                color: Theme.text-faint;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

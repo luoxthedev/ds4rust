@@ -1,0 +1,480 @@
+// Pages « Profils automatiques », « Réglages », « Journal » et « À propos ».
+
+import { ComboBox, ScrollView, LineEdit, SpinBox, ListView, AboutSlint } from "std-widgets.slint";
+import { Theme, Icons, Icon, Card, PageHeader, SectionTitle, ActionButton, SettingRow, SwitchRow, ComboRow, SliderRow } from "theme.slint";
+import { App, Lists, Auto, Prefs, Journal } from "data.slint";
+
+export component AutoPage {
+    property <string> typed;
+
+    function add-typed() {
+        if root.typed != "" {
+            Auto.add-text(root.typed);
+            root.typed = "";
+        }
+    }
+
+    VerticalLayout {
+        padding: 28px;
+        padding-bottom: 0;
+        spacing: 14px;
+        PageHeader {
+            title: "Profils automatiques";
+            subtitle: "Quand un programme est au premier plan, les manettes prennent le profil choisi pour lui. Ensuite, elles reprennent leur profil habituel.";
+        }
+        SwitchRow {
+            title: "Changer de profil selon le programme";
+            icon: Icons.bolt;
+            checked <=> Auto.enabled;
+            toggled(v) => {
+                Auto.toggled(v);
+            }
+        }
+        Card {
+            opacity: Auto.enabled ? 1 : 0.6;
+            HorizontalLayout {
+                padding: 10px;
+                spacing: 6px;
+                LineEdit {
+                    horizontal-stretch: 1;
+                    placeholder-text: "Nom du programme, par exemple eldenring.exe";
+                    text <=> root.typed;
+                    accepted => {
+                        root.add-typed();
+                    }
+                }
+                ActionButton {
+                    text: "Ajouter";
+                    icon: Icons.plus;
+                    primary: true;
+                    enabled: root.typed != "";
+                    clicked => {
+                        root.add-typed();
+                    }
+                }
+                ActionButton {
+                    text: "Choisir un .exe";
+                    icon: Icons.folder;
+                    clicked => {
+                        Auto.add-file();
+                    }
+                }
+            }
+        }
+        if Auto.rules.length == 0: Card {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: center;
+                spacing: 10px;
+                padding: 24px;
+                HorizontalLayout {
+                    alignment: center;
+                    Icon {
+                        d: Icons.bolt;
+                        size: 40px;
+                        color: Theme.text-faint;
+                    }
+                }
+                Text {
+                    text: "Aucun programme pour l'instant";
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: "Ajoute un jeu ou un émulateur, puis choisis le profil à utiliser avec lui.";
+                    font-size: 13px;
+                    color: Theme.text-muted;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        if Auto.rules.length > 0: ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                spacing: 6px;
+                padding-bottom: 24px;
+                padding-right: 14px;
+                for r[i] in Auto.rules: Rectangle {
+                    height: 56px;
+                    border-radius: 8px;
+                    background: Theme.card-bg;
+                    border-width: 1px;
+                    border-color: Theme.card-border;
+                    opacity: Auto.enabled ? 1 : 0.6;
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 10px;
+                        spacing: 12px;
+                        VerticalLayout {
+                            alignment: center;
+                            Icon {
+                                d: Icons.gamepad;
+                                size: 18px;
+                                color: Theme.text-muted;
+                            }
+                        }
+                        Text {
+                            text: r.program;
+                            font-size: 13px;
+                            color: Theme.text;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                        Text {
+                            text: "utilise";
+                            font-size: 12px;
+                            color: Theme.text-faint;
+                            vertical-alignment: center;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            ComboBox {
+                                width: 220px;
+                                model: App.profiles;
+                                current-index <=> r.profile-index;
+                                selected => {
+                                    Auto.set-profile(i, self.current-index);
+                                }
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            ActionButton {
+                                icon: Icons.trash;
+                                quiet: true;
+                                danger: true;
+                                tooltip: "Retirer";
+                                clicked => {
+                                    Auto.remove(i);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component SettingsPage {
+    VerticalLayout {
+        padding: 28px;
+        padding-bottom: 0;
+        spacing: 14px;
+        PageHeader {
+            title: "Réglages";
+        }
+        ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                spacing: 6px;
+                padding-bottom: 24px;
+                padding-right: 14px;
+                SectionTitle {
+                    text: "Démarrage";
+                    height: 26px;
+                    vertical-alignment: center;
+                }
+                SwitchRow {
+                    title: "Lancer DS4Rust avec Windows";
+                    icon: Icons.power;
+                    checked <=> Prefs.autostart;
+                    toggled => {
+                        Prefs.changed();
+                    }
+                }
+                SwitchRow {
+                    title: "Démarrer réduit";
+                    subtitle: "Pas de fenêtre au lancement : DS4Rust attend dans la zone de notification.";
+                    checked <=> Prefs.start-minimized;
+                    toggled => {
+                        Prefs.changed();
+                    }
+                }
+                SwitchRow {
+                    title: "La croix réduit dans la zone de notification";
+                    subtitle: "Sinon, fermer la fenêtre quitte DS4Rust.";
+                    checked <=> Prefs.close-to-tray;
+                    toggled => {
+                        Prefs.changed();
+                    }
+                }
+                SectionTitle {
+                    text: "Manettes";
+                    height: 34px;
+                    vertical-alignment: bottom;
+                }
+                SwitchRow {
+                    title: "Cacher la vraie manette aux jeux";
+                    subtitle: "Avec HidHide, les jeux ne voient que la manette virtuelle (pas de doubles entrées).";
+                    icon: Icons.gamepad;
+                    checked <=> Prefs.hide-controller;
+                    toggled => {
+                        Prefs.changed();
+                    }
+                }
+                ComboRow {
+                    title: "Déconnecter une manette Bluetooth inactive";
+                    subtitle: "Économise la batterie si tu oublies d'éteindre la manette.";
+                    icon: Icons.bluetooth;
+                    combo-width: 190px;
+                    model: Lists.idle-choices;
+                    current-index <=> Prefs.idle-index;
+                    selected => {
+                        Prefs.changed();
+                    }
+                }
+                SliderRow {
+                    title: "Alerte de batterie faible";
+                    subtitle: "Notification et clignotement en dessous de ce niveau.";
+                    minimum: 5;
+                    maximum: 50;
+                    step: 5;
+                    unit: " %";
+                    value <=> Prefs.low-battery;
+                    released => {
+                        Prefs.changed();
+                    }
+                }
+                SwitchRow {
+                    title: "Notifications";
+                    subtitle: "Connexion, batterie faible, changement de profil.";
+                    icon: Icons.info;
+                    checked <=> Prefs.notifications;
+                    toggled => {
+                        Prefs.changed();
+                    }
+                }
+                SectionTitle {
+                    text: "Apparence";
+                    height: 34px;
+                    vertical-alignment: bottom;
+                }
+                ComboRow {
+                    title: "Thème";
+                    icon: Icons.sparkle;
+                    combo-width: 190px;
+                    model: Lists.themes;
+                    current-index <=> Prefs.theme;
+                    selected => {
+                        Prefs.changed();
+                    }
+                }
+                SectionTitle {
+                    text: "Émulateurs";
+                    height: 34px;
+                    vertical-alignment: bottom;
+                }
+                SwitchRow {
+                    title: "Serveur de mouvements (DSU / Cemuhook)";
+                    subtitle: "Gyroscope dans Cemu, Yuzu, Ryujinx, Dolphin, PCSX2…";
+                    icon: Icons.target;
+                    checked <=> Prefs.dsu;
+                    toggled => {
+                        Prefs.changed();
+                    }
+                }
+                SettingRow {
+                    title: "Port UDP";
+                    subtitle: Prefs.dsu-text;
+                    enabled: Prefs.dsu;
+                    VerticalLayout {
+                        alignment: center;
+                        SpinBox {
+                            width: 130px;
+                            enabled: Prefs.dsu;
+                            minimum: 1024;
+                            maximum: 65535;
+                            value <=> Prefs.dsu-port;
+                            edited => {
+                                Prefs.changed();
+                            }
+                        }
+                    }
+                }
+                SectionTitle {
+                    text: "Fichiers";
+                    height: 34px;
+                    vertical-alignment: bottom;
+                }
+                SettingRow {
+                    title: "Profils et réglages";
+                    subtitle: "Enregistrés dans %APPDATA%\\DS4Rust.";
+                    icon: Icons.folder;
+                    VerticalLayout {
+                        alignment: center;
+                        ActionButton {
+                            text: "Ouvrir le dossier";
+                            icon: Icons.folder;
+                            clicked => {
+                                Prefs.open-profiles-folder();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component LogPage {
+    VerticalLayout {
+        padding: 28px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 12px;
+            PageHeader {
+                horizontal-stretch: 1;
+                title: "Journal";
+                subtitle: "Ce qui s'est passé depuis le lancement, le plus récent en haut.";
+            }
+            VerticalLayout {
+                alignment: center;
+                ActionButton {
+                    text: "Ouvrir le fichier";
+                    icon: Icons.folder;
+                    clicked => {
+                        Journal.open-file();
+                    }
+                }
+            }
+        }
+        Card {
+            vertical-stretch: 1;
+            clip: true;
+            ListView {
+                x: 4px;
+                y: 4px;
+                width: parent.width - 8px;
+                height: parent.height - 8px;
+                for line in Journal.lines: Rectangle {
+                    height: 26px;
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 12px;
+                        Text {
+                            width: 62px;
+                            text: line.time;
+                            font-family: "Consolas";
+                            font-size: 12px;
+                            color: Theme.text-faint;
+                            vertical-alignment: center;
+                        }
+                        Rectangle {
+                            width: 6px;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 6px;
+                                    height: 6px;
+                                    border-radius: 3px;
+                                    background: line.level == 2 ? Theme.bad : line.level == 1 ? Theme.warn : Theme.track;
+                                }
+                            }
+                        }
+                        Text {
+                            text: line.text;
+                            font-size: 12px;
+                            color: line.level == 2 ? Theme.bad : Theme.text;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component AboutPage {
+    VerticalLayout {
+        padding: 28px;
+        spacing: 14px;
+        alignment: start;
+        PageHeader {
+            title: "À propos";
+        }
+        Card {
+            VerticalLayout {
+                padding: 24px;
+                spacing: 14px;
+                HorizontalLayout {
+                    spacing: 16px;
+                    Rectangle {
+                        width: 56px;
+                        height: 56px;
+                        border-radius: 14px;
+                        background: @linear-gradient(135deg, Theme.accent.brighter(0.25) 0%, Theme.accent 100%);
+                        Icon {
+                            d: Icons.gamepad;
+                            size: 32px;
+                            color: Theme.accent-text;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        Text {
+                            text: "DS4Rust";
+                            font-size: 22px;
+                            font-weight: 700;
+                            color: Theme.text;
+                        }
+                        Text {
+                            text: "Version \{App.version}";
+                            font-size: 13px;
+                            color: Theme.text-muted;
+                        }
+                    }
+                }
+                Text {
+                    text: "Ta manette PS5 (DualSense ou DualSense Edge) sur Windows, vue par les jeux comme une manette Xbox 360 ou DualShock 4. Réécrit en Rust d'après les fonctions de DS4Windows, pour consommer le moins possible.";
+                    font-size: 13px;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: "Pilotes utilisés : ViGEmBus pour la manette virtuelle et HidHide pour cacher la vraie manette, tous deux de Nefarius.";
+                    font-size: 13px;
+                    color: Theme.text-muted;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    ActionButton {
+                        text: "ViGEmBus";
+                        icon: Icons.link;
+                        clicked => {
+                            App.open-url("https://github.com/nefarius/ViGEmBus/releases/latest");
+                        }
+                    }
+                    ActionButton {
+                        text: "HidHide";
+                        icon: Icons.link;
+                        clicked => {
+                            App.open-url("https://github.com/nefarius/HidHide/releases/latest");
+                        }
+                    }
+                }
+            }
+        }
+        Card {
+            HorizontalLayout {
+                padding: 16px;
+                alignment: start;
+                AboutSlint {
+                    preferred-height: 120px;
+                }
+            }
+        }
+    }
+}

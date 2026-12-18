@@ -1,0 +1,41 @@
+# Journal des versions
+
+Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les numéros de
+version suivent [SemVer](https://semver.org/lang/fr/).
+
+## [0.2.0] - 2026-12-18
+
+### Ajouté
+- Toutes les fonctions de DS4Windows pour la DualSense et la DualSense Edge :
+  - jusqu'à 4 manettes en même temps, chacune avec son profil ;
+  - manette virtuelle Xbox 360, DualShock 4 (gyroscope et pavé tactile transmis au jeu) ou aucune ;
+  - profils : remappage de chaque bouton (manette, clavier, souris, actions spéciales), turbo ;
+  - sticks et gâchettes : zone morte, anti zone morte, zone max, sensibilité, 6 courbes, inversion,
+    stick vers la souris, les touches ou la croix ;
+  - gâchettes adaptatives (résistance, clic d'arme, vibration) ;
+  - lumière (fixe, batterie, arc-en-ciel, couleur du jeu), LED joueur et micro ;
+  - vibrations avec puissance réglable et bouton de test ;
+  - pavé tactile en souris, gyroscope en souris ou en stick, recalibrage ;
+  - profils automatiques selon le programme au premier plan ;
+  - serveur DSU / Cemuhook pour le gyroscope dans les émulateurs ;
+  - déconnexion Bluetooth (bouton, action spéciale ou après inactivité) ;
+  - démarrer avec Windows, notifications, thème clair / sombre.
+- Nouvelle interface (Slint) : pages Manettes, entrées en direct, Profils, Profils auto,
+  Réglages, Journal et À propos.
+- Client ViGEmBus intégré (plus de dépendance à `vigem-client`).
+
+## 0.1.1 - 2026-12-17
+
+### Corrigé
+- « win error 259 » : la manette virtuelle n'est plus perdue quand ViGEmBus n'a pas encore de
+  requête en attente.
+
+## 0.1.0 - 2026-12-17
+
+### Ajouté
+- Connexion de la DualSense en USB et en Bluetooth, manette Xbox 360 virtuelle (ViGEmBus).
+- Batterie dans la fenêtre et dans l'icône de la zone de notification.
+- Masquage de la vraie manette avec HidHide.
+- Réduction dans la zone de notification.
+
+[0.2.0]: https://github.com/luoxthedev/ds4rust/releases/tag/v0.2.0

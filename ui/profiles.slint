@@ -1,0 +1,1036 @@
+// Page « Profils » : choix du profil et éditeur complet.
+
+import { ComboBox, ScrollView, CheckBox, LineEdit, Slider } from "std-widgets.slint";
+import { Theme, Icons, Icon, Card, PageHeader, SectionTitle, ActionButton, SettingRow, SwitchRow, ComboRow, SliderRow, Swatch, Pills, ControllerArt } from "theme.slint";
+import { App, Lists, Ed, StickData, TriggerData } from "data.slint";
+
+// Aperçu d'une courbe de réponse (chemin calculé par Rust dans un repère 100 × 100).
+component CurvePreview inherits Rectangle {
+    in property <string> curve;
+    width: 96px;
+    height: 96px;
+    border-radius: 8px;
+    background: Theme.card-alt;
+    border-width: 1px;
+    border-color: Theme.card-border;
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px;
+        height: parent.height - 16px;
+        for i in 3: Rectangle {
+            x: parent.width * (i + 1) / 4;
+            y: 0;
+            width: 1px;
+            height: parent.height;
+            background: Theme.track;
+        }
+        for i in 3: Rectangle {
+            x: 0;
+            y: parent.height * (i + 1) / 4;
+            width: parent.width;
+            height: 1px;
+            background: Theme.track;
+        }
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 100;
+            viewbox-height: 100;
+            commands: "M 0 100 L 100 0";
+            stroke: Theme.text-faint.with-alpha(0.45);
+            stroke-width: 1px;
+            fill: transparent;
+        }
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 100;
+            viewbox-height: 100;
+            commands: root.curve;
+            stroke: Theme.accent;
+            stroke-width: 2px;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            fill: transparent;
+        }
+    }
+}
+
+// Ligne « Courbe de réponse » avec son aperçu.
+component CurveRow inherits SettingRow {
+    in-out property <int> curve-index;
+    in property <string> curve;
+    title: "Courbe de réponse";
+    subtitle: "« Précision améliorée » adoucit le début de la course, « Rapide au début » fait l'inverse.";
+    VerticalLayout {
+        alignment: center;
+        ComboBox {
+            width: 190px;
+            model: Lists.curves;
+            current-index <=> root.curve-index;
+        }
+    }
+    CurvePreview {
+        curve: root.curve;
+    }
+}
+
+// Deux cases à cocher pour inverser les axes.
+component InvertRow inherits SettingRow {
+    in-out property <bool> invert-x;
+    in-out property <bool> invert-y;
+    title: "Inverser les axes";
+    VerticalLayout {
+        alignment: center;
+        CheckBox {
+            text: "Horizontal";
+            checked <=> root.invert-x;
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        CheckBox {
+            text: "Vertical";
+            checked <=> root.invert-y;
+        }
+    }
+}
+
+component KeyPick {
+    in property <string> label;
+    in-out property <int> value;
+    HorizontalLayout {
+        spacing: 10px;
+        Text {
+            width: 52px;
+            text: root.label;
+            font-size: 13px;
+            color: Theme.text-muted;
+            vertical-alignment: center;
+        }
+        ComboBox {
+            horizontal-stretch: 1;
+            model: Lists.keys;
+            current-index <=> root.value;
+        }
+    }
+}
+
+component StickEditor {
+    in-out property <StickData> data;
+    in property <string> curve;
+    VerticalLayout {
+        spacing: 6px;
+        ComboRow {
+            title: "Sortie";
+            subtitle: "Ce que commande ce stick.";
+            icon: Icons.gamepad;
+            model: Lists.stick-outputs;
+            current-index <=> root.data.output;
+        }
+        if root.data.output != 5: SliderRow {
+            title: "Zone morte";
+            subtitle: "En dessous, le stick est considéré au centre (corrige le drift).";
+            minimum: 0;
+            maximum: 50;
+            unit: " %";
+            value <=> root.data.deadzone;
+        }
+        if root.data.output != 5: SliderRow {
+            title: "Anti-zone morte";
+            subtitle: "Valeur de départ envoyée au jeu, pour compenser sa propre zone morte.";
+            minimum: 0;
+            maximum: 50;
+            unit: " %";
+            value <=> root.data.anti-deadzone;
+        }
+        if root.data.output != 5: SliderRow {
+            title: "Zone maximale";
+            subtitle: "Au-delà, le stick est considéré à fond.";
+            minimum: 50;
+            maximum: 100;
+            unit: " %";
+            value <=> root.data.max-zone;
+        }
+        if root.data.output != 5: SliderRow {
+            title: "Sensibilité";
+            minimum: 10;
+            maximum: 300;
+            unit: " %";
+            value <=> root.data.sensitivity;
+        }
+        if root.data.output != 5: CurveRow {
+            curve-index <=> root.data.curve;
+            curve: root.curve;
+        }
+        if root.data.output != 5: InvertRow {
+            invert-x <=> root.data.invert-x;
+            invert-y <=> root.data.invert-y;
+        }
+        if root.data.output == 2: SliderRow {
+            title: "Vitesse du curseur";
+            subtitle: "Pixels par seconde quand le stick est à fond.";
+            minimum: 100;
+            maximum: 5000;
+            step: 50;
+            unit: " px/s";
+            value <=> root.data.mouse-speed;
+        }
+        if root.data.output == 4: Card {
+            VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                SectionTitle {
+                    text: "Touches du clavier";
+                }
+                HorizontalLayout {
+                    spacing: 16px;
+                    KeyPick {
+                        label: "Haut";
+                        value <=> root.data.key-up;
+                    }
+                    KeyPick {
+                        label: "Bas";
+                        value <=> root.data.key-down;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 16px;
+                    KeyPick {
+                        label: "Gauche";
+                        value <=> root.data.key-left;
+                    }
+                    KeyPick {
+                        label: "Droite";
+                        value <=> root.data.key-right;
+                    }
+                }
+            }
+        }
+    }
+}
+
+component TriggerEditor {
+    in-out property <TriggerData> data;
+    in property <string> curve;
+    VerticalLayout {
+        spacing: 6px;
+        SliderRow {
+            title: "Zone morte";
+            subtitle: "Course ignorée au début de l'appui.";
+            minimum: 0;
+            maximum: 50;
+            unit: " %";
+            value <=> root.data.deadzone;
+        }
+        SliderRow {
+            title: "Anti-zone morte";
+            subtitle: "Valeur de départ envoyée au jeu dès le début de l'appui.";
+            minimum: 0;
+            maximum: 50;
+            unit: " %";
+            value <=> root.data.anti-deadzone;
+        }
+        SliderRow {
+            title: "Zone maximale";
+            subtitle: "Au-delà, la gâchette est considérée à fond.";
+            minimum: 50;
+            maximum: 100;
+            unit: " %";
+            value <=> root.data.max-zone;
+        }
+        SliderRow {
+            title: "Sensibilité";
+            minimum: 10;
+            maximum: 300;
+            unit: " %";
+            value <=> root.data.sensitivity;
+        }
+        CurveRow {
+            curve-index <=> root.data.curve;
+            curve: root.curve;
+        }
+        SectionTitle {
+            text: "Gâchette adaptative";
+            height: 30px;
+            vertical-alignment: bottom;
+        }
+        ComboRow {
+            title: "Effet";
+            subtitle: "Résistance ressentie dans la gâchette. Appuie dessus pour l'essayer.";
+            icon: Icons.sparkle;
+            model: Lists.effects;
+            current-index <=> root.data.effect;
+        }
+        if root.data.effect != 0: SliderRow {
+            title: root.data.effect == 2 ? "Début du point dur" : "Début de l'effet";
+            subtitle: "0 = gâchette relâchée, 9 = enfoncée.";
+            minimum: 0;
+            maximum: 9;
+            step: 1;
+            value <=> root.data.start;
+        }
+        if root.data.effect == 2: SliderRow {
+            title: "Fin du point dur";
+            minimum: 1;
+            maximum: 9;
+            step: 1;
+            value <=> root.data.end;
+        }
+        if root.data.effect != 0: SliderRow {
+            title: root.data.effect == 3 ? "Amplitude" : "Force";
+            minimum: 1;
+            maximum: 8;
+            step: 1;
+            value <=> root.data.strength;
+        }
+        if root.data.effect == 3: SliderRow {
+            title: "Fréquence";
+            minimum: 1;
+            maximum: 80;
+            step: 1;
+            unit: " Hz";
+            value <=> root.data.frequency;
+        }
+    }
+}
+
+// Couleur choisie par pastilles ou par curseurs rouge, vert, bleu.
+component ChannelSlider {
+    in property <string> label;
+    in property <color> tint;
+    in-out property <float> value;
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            width: 44px;
+            text: root.label;
+            font-size: 12px;
+            color: Theme.text-muted;
+            vertical-alignment: center;
+        }
+        Slider {
+            horizontal-stretch: 1;
+            minimum: 0;
+            maximum: 255;
+            value <=> root.value;
+        }
+        Rectangle {
+            width: 36px;
+            Text {
+                width: 100%;
+                text: round(root.value);
+                font-size: 12px;
+                color: Theme.text;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+component ColorEditor inherits Card {
+    in property <string> title;
+    in property <string> subtitle;
+    in-out property <float> red;
+    in-out property <float> green;
+    in-out property <float> blue;
+    property <color> current: rgb(round(root.red), round(root.green), round(root.blue));
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 16px;
+            Rectangle {
+                width: 112px;
+                height: 74px;
+                border-radius: 8px;
+                background: @linear-gradient(160deg, root.current.with-alpha(Theme.dark ? 0.25 : 0.18) 0%, Theme.card-alt 80%);
+                ControllerArt {
+                    width: 102px;
+                    height: 68px;
+                    light: root.current;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 3px;
+                horizontal-stretch: 1;
+                Text {
+                    text: root.title;
+                    font-size: 13px;
+                    color: Theme.text;
+                }
+                if root.subtitle != "": Text {
+                    text: root.subtitle;
+                    font-size: 12px;
+                    color: Theme.text-muted;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            for c in Lists.swatches: Swatch {
+                value: c;
+                selected: abs(root.red - c.red) < 1 && abs(root.green - c.green) < 1 && abs(root.blue - c.blue) < 1;
+                clicked => {
+                    root.red = c.red;
+                    root.green = c.green;
+                    root.blue = c.blue;
+                }
+            }
+        }
+        ChannelSlider {
+            label: "Rouge";
+            value <=> root.red;
+        }
+        ChannelSlider {
+            label: "Vert";
+            value <=> root.green;
+        }
+        ChannelSlider {
+            label: "Bleu";
+            value <=> root.blue;
+        }
+    }
+}
+
+component GeneralTab {
+    callback ask-reset();
+    VerticalLayout {
+        spacing: 6px;
+        ComboRow {
+            title: "Manette virtuelle";
+            subtitle: "Xbox 360 marche avec presque tous les jeux. DualShock 4 transmet aussi le gyroscope et le pavé tactile.";
+            icon: Icons.gamepad;
+            combo-width: 270px;
+            model: Lists.outputs;
+            current-index <=> Ed.p.output;
+        }
+        SwitchRow {
+            title: "Vibrations";
+            subtitle: "Transmet les vibrations du jeu à la manette.";
+            icon: Icons.rumble;
+            checked <=> Ed.p.rumble;
+        }
+        SliderRow {
+            title: "Puissance des vibrations";
+            enabled: Ed.p.rumble;
+            minimum: 0;
+            maximum: 200;
+            step: 5;
+            unit: " %";
+            value <=> Ed.p.rumble-strength;
+        }
+        SettingRow {
+            title: "Essayer";
+            subtitle: "Fait vibrer les manettes qui utilisent ce profil.";
+            VerticalLayout {
+                alignment: center;
+                ActionButton {
+                    text: "Tester les vibrations";
+                    icon: Icons.rumble;
+                    clicked => {
+                        Ed.test-rumble();
+                    }
+                }
+            }
+        }
+        SettingRow {
+            title: "Réinitialiser ce profil";
+            subtitle: "Remet tous les réglages de ce profil par défaut.";
+            VerticalLayout {
+                alignment: center;
+                ActionButton {
+                    text: "Réinitialiser";
+                    icon: Icons.close;
+                    danger: true;
+                    clicked => {
+                        root.ask-reset();
+                    }
+                }
+            }
+        }
+    }
+}
+
+component ButtonsTab {
+    VerticalLayout {
+        spacing: 8px;
+        Text {
+            text: "« Par défaut » garde la correspondance habituelle (Croix = A, Rond = B…). Le turbo répète l'action tant que le bouton est maintenu.";
+            font-size: 12px;
+            color: Theme.text-muted;
+            wrap: word-wrap;
+        }
+        Card {
+            VerticalLayout {
+                padding-top: 4px;
+                padding-bottom: 4px;
+                for r[i] in Ed.bindings: Rectangle {
+                    height: 50px;
+                    if i > 0: Rectangle {
+                        x: 16px;
+                        y: 0;
+                        width: parent.width - 32px;
+                        height: 1px;
+                        background: Theme.card-border;
+                    }
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 14px;
+                        spacing: 10px;
+                        Text {
+                            width: 180px;
+                            text: r.button;
+                            font-size: 13px;
+                            color: Theme.text;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            ComboBox {
+                                width: 160px;
+                                model: Lists.action-kinds;
+                                current-index <=> r.kind;
+                            }
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            min-width: 120px;
+                            ComboBox {
+                                y: (parent.height - self.height) / 2;
+                                width: parent.width;
+                                visible: r.kind >= 2;
+                                model: r.kind == 2 ? Lists.pad-buttons : r.kind == 3 ? Lists.keys : r.kind == 4 ? Lists.mouse : Lists.specials;
+                                current-index <=> r.value;
+                            }
+                            Text {
+                                x: 4px;
+                                width: parent.width - 4px;
+                                height: parent.height;
+                                visible: r.kind < 2;
+                                text: r.kind == 0 ? r.default-text : "Ne fait rien";
+                                font-size: 13px;
+                                color: Theme.text-faint;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            CheckBox {
+                                text: "Turbo";
+                                enabled: r.kind != 1;
+                                checked <=> r.turbo;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component SticksTab {
+    VerticalLayout {
+        spacing: 12px;
+        HorizontalLayout {
+            alignment: start;
+            Pills {
+                width: 280px;
+                items: ["Stick gauche", "Stick droit"];
+                current <=> Ed.stick-side;
+            }
+        }
+        if Ed.stick-side == 0: StickEditor {
+            data <=> Ed.p.ls;
+            curve: Ed.ls-curve;
+        }
+        if Ed.stick-side == 1: StickEditor {
+            data <=> Ed.p.rs;
+            curve: Ed.rs-curve;
+        }
+    }
+}
+
+component TriggersTab {
+    VerticalLayout {
+        spacing: 12px;
+        HorizontalLayout {
+            alignment: start;
+            Pills {
+                width: 280px;
+                items: ["L2", "R2"];
+                current <=> Ed.trigger-side;
+            }
+        }
+        if Ed.trigger-side == 0: TriggerEditor {
+            data <=> Ed.p.l2;
+            curve: Ed.l2-curve;
+        }
+        if Ed.trigger-side == 1: TriggerEditor {
+            data <=> Ed.p.r2;
+            curve: Ed.r2-curve;
+        }
+    }
+}
+
+component LightTab {
+    VerticalLayout {
+        spacing: 6px;
+        ComboRow {
+            title: "Barre lumineuse";
+            icon: Icons.sparkle;
+            model: Lists.light-modes;
+            current-index <=> Ed.p.light-mode;
+        }
+        if Ed.p.light-mode <= 1: ColorEditor {
+            title: Ed.p.light-mode == 1 ? "Batterie pleine" : "Couleur";
+            subtitle: Ed.p.light-mode == 1 ? "La couleur glisse vers celle de la batterie faible quand la charge baisse." : "";
+            red <=> Ed.p.red;
+            green <=> Ed.p.green;
+            blue <=> Ed.p.blue;
+        }
+        if Ed.p.light-mode == 1: ColorEditor {
+            title: "Batterie faible";
+            red <=> Ed.p.low-red;
+            green <=> Ed.p.low-green;
+            blue <=> Ed.p.low-blue;
+        }
+        if Ed.p.light-mode == 2: SliderRow {
+            title: "Durée d'un tour de l'arc-en-ciel";
+            minimum: 1;
+            maximum: 60;
+            step: 1;
+            unit: " s";
+            value <=> Ed.p.rainbow-seconds;
+        }
+        if Ed.p.light-mode != 3: SliderRow {
+            title: "Luminosité";
+            minimum: 0;
+            maximum: 100;
+            step: 5;
+            unit: " %";
+            value <=> Ed.p.brightness;
+        }
+        SwitchRow {
+            title: "Clignoter quand la batterie est faible";
+            checked <=> Ed.p.flash-low;
+        }
+        SwitchRow {
+            title: "Le jeu peut changer la couleur";
+            subtitle: "Seulement avec la manette virtuelle DualShock 4.";
+            enabled: Ed.p.output == 1;
+            checked <=> Ed.p.game-color;
+        }
+        ComboRow {
+            title: "Voyants du joueur";
+            subtitle: "Les petites lumières sous le pavé tactile.";
+            model: Lists.player-leds;
+            current-index <=> Ed.p.player-leds;
+        }
+        ComboRow {
+            title: "Voyant du micro";
+            model: Lists.mute-leds;
+            current-index <=> Ed.p.mute-led;
+        }
+    }
+}
+
+component TouchTab {
+    VerticalLayout {
+        spacing: 6px;
+        ComboRow {
+            title: "Pavé tactile";
+            subtitle: "En mode Souris, le pavé déplace le curseur de Windows.";
+            icon: Icons.target;
+            model: Lists.touch-modes;
+            current-index <=> Ed.p.touch-mode;
+        }
+        if Ed.p.touch-mode == 1: SliderRow {
+            title: "Vitesse du curseur";
+            minimum: 10;
+            maximum: 400;
+            step: 5;
+            unit: " %";
+            value <=> Ed.p.touch-sens;
+        }
+        if Ed.p.touch-mode == 1: SwitchRow {
+            title: "Toucher pour cliquer";
+            subtitle: "Un doigt : clic gauche. Deux doigts : clic droit.";
+            checked <=> Ed.p.tap-click;
+        }
+        if Ed.p.touch-mode == 1: SwitchRow {
+            title: "Défilement à deux doigts";
+            checked <=> Ed.p.two-finger-scroll;
+        }
+        if Ed.p.touch-mode == 1: SliderRow {
+            title: "Vitesse de défilement";
+            enabled: Ed.p.two-finger-scroll;
+            minimum: 10;
+            maximum: 400;
+            step: 5;
+            unit: " %";
+            value <=> Ed.p.scroll-speed;
+        }
+        if Ed.p.touch-mode == 1: SwitchRow {
+            title: "Inverser le défilement";
+            enabled: Ed.p.two-finger-scroll;
+            checked <=> Ed.p.invert-scroll;
+        }
+        Text {
+            text: "Le clic du pavé tactile se règle dans l'onglet Boutons. Avec la manette virtuelle DualShock 4, le jeu reçoit aussi le pavé tactile.";
+            font-size: 12px;
+            color: Theme.text-faint;
+            wrap: word-wrap;
+        }
+    }
+}
+
+component GyroTab {
+    VerticalLayout {
+        spacing: 6px;
+        ComboRow {
+            title: "Le gyroscope commande";
+            subtitle: "Vise en bougeant la manette.";
+            icon: Icons.target;
+            model: Lists.gyro-modes;
+            current-index <=> Ed.p.gyro-mode;
+        }
+        if Ed.p.gyro-mode != 0: ComboRow {
+            title: "Activation";
+            model: Lists.gyro-activations;
+            combo-width: 270px;
+            current-index <=> Ed.p.gyro-activation;
+        }
+        if Ed.p.gyro-mode != 0 && Ed.p.gyro-activation != 0: ComboRow {
+            title: "Bouton d'activation";
+            model: Lists.gyro-triggers;
+            current-index <=> Ed.p.gyro-trigger;
+        }
+        if Ed.p.gyro-mode != 0: ComboRow {
+            title: "Mouvement horizontal";
+            subtitle: "Tourner la manette à plat, ou l'incliner sur le côté.";
+            model: Lists.gyro-axes;
+            current-index <=> Ed.p.gyro-axis;
+        }
+        if Ed.p.gyro-mode != 0: SliderRow {
+            title: "Sensibilité horizontale";
+            minimum: 10;
+            maximum: 500;
+            step: 5;
+            unit: " %";
+            value <=> Ed.p.gyro-sens-x;
+        }
+        if Ed.p.gyro-mode != 0: SliderRow {
+            title: "Sensibilité verticale";
+            minimum: 10;
+            maximum: 500;
+            step: 5;
+            unit: " %";
+            value <=> Ed.p.gyro-sens-y;
+        }
+        if Ed.p.gyro-mode != 0: InvertRow {
+            invert-x <=> Ed.p.gyro-invert-x;
+            invert-y <=> Ed.p.gyro-invert-y;
+        }
+        if Ed.p.gyro-mode != 0: SliderRow {
+            title: "Lissage";
+            subtitle: "Filtre les petits tremblements de la main.";
+            minimum: 0;
+            maximum: 100;
+            step: 5;
+            unit: " %";
+            value <=> Ed.p.gyro-smoothing;
+        }
+        if Ed.p.gyro-mode != 0: SliderRow {
+            title: "Zone morte";
+            subtitle: "Les rotations plus lentes sont ignorées.";
+            minimum: 0;
+            maximum: 10;
+            step: 0.1;
+            decimals: 1;
+            unit: " °/s";
+            value <=> Ed.p.gyro-deadzone;
+        }
+        if Ed.p.gyro-mode >= 2: SliderRow {
+            title: "Rotation pour un stick à fond";
+            minimum: 20;
+            maximum: 720;
+            step: 10;
+            unit: " °/s";
+            value <=> Ed.p.gyro-stick-range;
+        }
+        if Ed.p.gyro-mode >= 2: SliderRow {
+            title: "Anti-zone morte du stick";
+            minimum: 0;
+            maximum: 50;
+            unit: " %";
+            value <=> Ed.p.gyro-anti;
+        }
+        SettingRow {
+            title: "Calibration";
+            subtitle: "Pose la manette à plat, ne la touche plus, puis clique.";
+            VerticalLayout {
+                alignment: center;
+                ActionButton {
+                    text: "Recalibrer";
+                    icon: Icons.target;
+                    clicked => {
+                        Ed.recalibrate();
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Bandeau de confirmation.
+component Confirm inherits Rectangle {
+    in property <string> text;
+    in property <string> action;
+    callback confirmed();
+    callback cancelled();
+    min-height: 50px;
+    border-radius: 8px;
+    background: Theme.bad.with-alpha(Theme.dark ? 0.12 : 0.08);
+    border-width: 1px;
+    border-color: Theme.bad.with-alpha(0.35);
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 8px;
+        padding-top: 7px;
+        padding-bottom: 7px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                d: Icons.alert;
+                size: 18px;
+                color: Theme.bad;
+            }
+        }
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-size: 13px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        VerticalLayout {
+            alignment: center;
+            ActionButton {
+                text: root.action;
+                danger: true;
+                clicked => {
+                    root.confirmed();
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            ActionButton {
+                text: "Annuler";
+                quiet: true;
+                clicked => {
+                    root.cancelled();
+                }
+            }
+        }
+    }
+}
+
+export component ProfilesPage {
+    property <bool> renaming;
+    property <string> new-name;
+    // 0 rien, 1 suppression, 2 réinitialisation
+    property <int> confirm;
+    property <string> current-name: Ed.selected >= 0 && Ed.selected < App.profiles.length ? App.profiles[Ed.selected] : "";
+
+    function start-rename() {
+        root.confirm = 0;
+        root.new-name = root.current-name;
+        root.renaming = true;
+    }
+
+    VerticalLayout {
+        padding: 28px;
+        padding-bottom: 0;
+        spacing: 14px;
+        PageHeader {
+            title: "Profils";
+            subtitle: "Les changements s'appliquent tout de suite aux manettes qui utilisent le profil.";
+        }
+        Card {
+            HorizontalLayout {
+                padding: 10px;
+                spacing: 6px;
+                if !root.renaming: ComboBox {
+                    width: 250px;
+                    model: App.profiles;
+                    current-index <=> Ed.selected;
+                    selected => {
+                        root.confirm = 0;
+                        Ed.select(self.current-index);
+                    }
+                }
+                if !root.renaming: ActionButton {
+                    text: "Nouveau";
+                    icon: Icons.plus;
+                    primary: true;
+                    clicked => {
+                        Ed.create();
+                        root.start-rename();
+                    }
+                }
+                if !root.renaming: ActionButton {
+                    icon: Icons.copy;
+                    tooltip: "Dupliquer";
+                    clicked => {
+                        Ed.duplicate();
+                        root.start-rename();
+                    }
+                }
+                if !root.renaming: ActionButton {
+                    icon: Icons.edit;
+                    tooltip: Ed.is-default ? "Le profil par défaut ne peut pas être renommé" : "Renommer";
+                    enabled: !Ed.is-default;
+                    clicked => {
+                        root.start-rename();
+                    }
+                }
+                if !root.renaming: ActionButton {
+                    icon: Icons.trash;
+                    tooltip: Ed.is-default ? "Le profil par défaut ne peut pas être supprimé" : "Supprimer";
+                    danger: true;
+                    enabled: !Ed.is-default;
+                    clicked => {
+                        root.confirm = 1;
+                    }
+                }
+                if !root.renaming: Rectangle {
+                    horizontal-stretch: 1;
+                }
+                if !root.renaming: ActionButton {
+                    icon: Icons.import;
+                    tooltip: "Importer un profil";
+                    clicked => {
+                        Ed.import();
+                    }
+                }
+                if !root.renaming: ActionButton {
+                    icon: Icons.export;
+                    tooltip: "Exporter ce profil";
+                    clicked => {
+                        Ed.export();
+                    }
+                }
+                if root.renaming: LineEdit {
+                    horizontal-stretch: 1;
+                    text <=> root.new-name;
+                    placeholder-text: "Nom du profil";
+                    init => {
+                        self.focus();
+                        self.select-all();
+                    }
+                    accepted(text) => {
+                        Ed.rename(text);
+                        root.renaming = false;
+                    }
+                }
+                if root.renaming: ActionButton {
+                    text: "Enregistrer";
+                    icon: Icons.check;
+                    primary: true;
+                    clicked => {
+                        Ed.rename(root.new-name);
+                        root.renaming = false;
+                    }
+                }
+                if root.renaming: ActionButton {
+                    text: "Annuler";
+                    quiet: true;
+                    clicked => {
+                        root.renaming = false;
+                    }
+                }
+            }
+        }
+        if root.confirm == 1: Confirm {
+            text: "Supprimer le profil « \{root.current-name} » ? Les manettes qui l'utilisent passeront au profil par défaut.";
+            action: "Supprimer";
+            confirmed => {
+                root.confirm = 0;
+                Ed.delete();
+            }
+            cancelled => {
+                root.confirm = 0;
+            }
+        }
+        if root.confirm == 2: Confirm {
+            text: "Remettre tous les réglages de « \{root.current-name} » par défaut ?";
+            action: "Réinitialiser";
+            confirmed => {
+                root.confirm = 0;
+                Ed.reset();
+            }
+            cancelled => {
+                root.confirm = 0;
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    d: Icons.gamepad;
+                    size: 15px;
+                    color: Theme.text-faint;
+                }
+            }
+            Text {
+                text: Ed.used-by;
+                font-size: 12px;
+                color: Theme.text-muted;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            if Ed.message != "": Text {
+                text: Ed.message;
+                font-size: 12px;
+                color: Theme.accent;
+                vertical-alignment: center;
+            }
+        }
+        Pills {
+            items: ["Général", "Boutons", "Sticks", "Gâchettes", "Lumière", "Pavé tactile", "Gyroscope"];
+            current <=> Ed.tab;
+        }
+        ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding-bottom: 24px;
+                padding-right: 14px;
+                alignment: start;
+                if Ed.tab == 0: GeneralTab {
+                    ask-reset => {
+                        root.confirm = 2;
+                    }
+                }
+                if Ed.tab == 1: ButtonsTab { }
+                if Ed.tab == 2: SticksTab { }
+                if Ed.tab == 3: TriggersTab { }
+                if Ed.tab == 4: LightTab { }
+                if Ed.tab == 5: TouchTab { }
+                if Ed.tab == 6: GyroTab { }
+            }
+        }
+    }
+}

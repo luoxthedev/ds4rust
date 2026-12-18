@@ -1,0 +1,83 @@
+// Aperçu pour les captures d'écran (non compilé dans l'application).
+
+import { MainWindow, App, Lists, Live, Ed, Auto, Prefs, Journal } from "main.slint";
+
+export component Preview inherits MainWindow {
+    in property <int> show-page: 0;
+    in property <int> show-tab: 0;
+    in property <bool> show-live;
+    in property <bool> empty;
+    in property <bool> dark: true;
+    dark-mode: root.dark;
+    changed show-page => {
+        App.page = root.show-page;
+    }
+    changed show-tab => {
+        Ed.tab = root.show-tab;
+    }
+    changed show-live => {
+        App.live-slot = root.show-live ? 0 : -1;
+    }
+    changed empty => {
+        if root.empty {
+            App.slots = [];
+        }
+    }
+    init => {
+        App.profiles = ["Par défaut", "Elden Ring", "FPS gyroscope", "Émulateurs"];
+        if !root.empty {
+            App.slots = [
+                { slot: 0, title: "Manette 1", model: "DualSense", bluetooth: true, link: "Bluetooth", battery: 72, battery-text: "72 %", charging: false, battery-low: false, profile-index: 1, auto-profile: true, pad-text: "Manette Xbox 360 virtuelle, joueur 1", pad-state: 1, light: #2f6bff, details: "", rate: 250 },
+                { slot: 1, title: "Manette 2", model: "DualSense Edge", bluetooth: false, link: "USB", battery: 15, battery-text: "15 %", charging: true, battery-low: false, profile-index: 0, auto-profile: false, pad-text: "Manette DualShock 4 virtuelle", pad-state: 1, light: #ff2d87, details: "", rate: 1000 },
+            ];
+        }
+        App.hide-problem = 1;
+        App.page = root.show-page;
+        App.live-slot = root.show-live ? 0 : -1;
+        Ed.selected = 1;
+        Ed.is-default = false;
+        Ed.used-by = "Utilisé par la manette 1 (choisi automatiquement pour eldenring.exe)";
+        Ed.message = "Enregistré";
+        Ed.tab = root.show-tab;
+        Ed.p = {
+            output: 0,
+            ls: { output: 0, deadzone: 5, anti-deadzone: 0, max-zone: 100, sensitivity: 100, curve: 1, mouse-speed: 1200, key-up: 25, key-down: 18, key-left: 16, key-right: 3 },
+            rs: { output: 4, deadzone: 8, anti-deadzone: 10, max-zone: 95, sensitivity: 120, curve: 0, mouse-speed: 1200, key-up: 0, key-down: 1, key-left: 2, key-right: 3 },
+            l2: { deadzone: 0, max-zone: 100, sensitivity: 100, curve: 0, effect: 1, start: 2, end: 6, strength: 5, frequency: 30 },
+            r2: { deadzone: 4, max-zone: 100, sensitivity: 100, curve: 0, effect: 2, start: 3, end: 6, strength: 6, frequency: 30 },
+            light-mode: 1, red: 0, green: 80, blue: 255, low-red: 255, low-green: 32, low-blue: 0, brightness: 100, rainbow-seconds: 6,
+            flash-low: true, game-color: true, player-leds: 0, mute-led: 0, rumble: true, rumble-strength: 100,
+            touch-mode: 1, touch-sens: 100, tap-click: true, two-finger-scroll: true, scroll-speed: 100, invert-scroll: false,
+            gyro-mode: 1, gyro-activation: 1, gyro-trigger: 0, gyro-sens-x: 100, gyro-sens-y: 100, gyro-axis: 0, gyro-smoothing: 30, gyro-deadzone: 0.5, gyro-stick-range: 120, gyro-anti: 15,
+        };
+        Ed.ls-curve = "M 0 100 L 5 100 L 40 68 L 75 33 L 100 0";
+        Ed.bindings = [
+            { button: "Croix", kind: 0, value: 0, turbo: false, default-text: "A / Croix" },
+            { button: "Rond", kind: 0, value: 0, turbo: false, default-text: "B / Rond" },
+            { button: "Carré", kind: 3, value: 4, turbo: false, default-text: "X / Carré" },
+            { button: "Triangle", kind: 2, value: 3, turbo: true, default-text: "Y / Triangle" },
+            { button: "L1", kind: 4, value: 1, turbo: false, default-text: "LB / L1" },
+            { button: "Micro (Mute)", kind: 5, value: 3, turbo: false, default-text: "Ne fait rien" },
+            { button: "Fn gauche (Edge)", kind: 1, value: 0, turbo: false, default-text: "Ne fait rien" },
+        ];
+        Lists.keys = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"];
+        Lists.pad-buttons = ["A / Croix", "B / Rond", "X / Carré", "Y / Triangle", "LB / L1"];
+        Lists.mouse = ["Clic gauche", "Clic droit", "Clic milieu"];
+        Lists.specials = ["Profil suivant", "Profil précédent", "Déconnecter (Bluetooth)", "Activer / couper le gyroscope"];
+        Auto.rules = [
+            { program: "eldenring.exe", profile-index: 1 },
+            { program: "C:\\Jeux\\Cemu\\Cemu.exe", profile-index: 3 },
+        ];
+        Prefs.dsu-text = "Écoute sur 127.0.0.1:26760";
+        Journal.lines = [
+            { time: "18:42:10", level: 0, text: "Manette 1 connectée en Bluetooth (DualSense, firmware 1.24)" },
+            { time: "18:42:10", level: 0, text: "Manette 1 : manette Xbox 360 virtuelle branchée (joueur 1)" },
+            { time: "18:41:57", level: 1, text: "HidHide n'est pas installé : la vraie manette reste visible" },
+            { time: "18:41:57", level: 2, text: "Exemple d'erreur affichée en rouge" },
+            { time: "18:41:56", level: 0, text: "DS4Rust 0.2.0 démarré" },
+        ];
+        Live.title = "Manette 1 · entrées en direct";
+        Live.d = { lx: 0.4, ly: -0.2, rx: -0.7, ry: 0.5, out-lx: 0.37, out-ly: -0.17, out-rx: -0.72, out-ry: 0.52, l2: 0.3, r2: 0.85, out-l2: 0.3, out-r2: 0.9, t1: true, t1x: 0.3, t1y: 0.4, gyro-x: 12, gyro-y: -40, gyro-z: 3, accel-x: 0.02, accel-y: 0.98, accel-z: -0.1, gyro-active: true, has-motion: true, rate: 250 };
+        Live.pressed = [true, false, false, true, false, true];
+    }
+}

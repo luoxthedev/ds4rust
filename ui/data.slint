@@ -1,0 +1,254 @@
+// Données échangées entre Rust et l'interface.
+
+export struct SlotData {
+    slot: int,
+    title: string,
+    model: string,
+    bluetooth: bool,
+    link: string,
+    battery: int,
+    battery-text: string,
+    charging: bool,
+    battery-low: bool,
+    profile-index: int,
+    auto-profile: bool,
+    pad-text: string,
+    // 0 = en attente, 1 = active, 2 = pas de manette virtuelle, 3 = erreur
+    pad-state: int,
+    light: color,
+    details: string,
+    rate: int,
+}
+
+export struct BindingRow {
+    button: string,
+    // 0 par défaut, 1 désactivé, 2 bouton de manette, 3 touche, 4 souris, 5 action spéciale
+    kind: int,
+    value: int,
+    turbo: bool,
+    default-text: string,
+}
+
+export struct StickData {
+    output: int,
+    deadzone: float,
+    anti-deadzone: float,
+    max-zone: float,
+    sensitivity: float,
+    curve: int,
+    invert-x: bool,
+    invert-y: bool,
+    mouse-speed: float,
+    key-up: int,
+    key-down: int,
+    key-left: int,
+    key-right: int,
+}
+
+export struct TriggerData {
+    deadzone: float,
+    anti-deadzone: float,
+    max-zone: float,
+    sensitivity: float,
+    curve: int,
+    effect: int,
+    start: float,
+    end: float,
+    strength: float,
+    frequency: float,
+}
+
+export struct ProfileData {
+    output: int,
+    ls: StickData,
+    rs: StickData,
+    l2: TriggerData,
+    r2: TriggerData,
+    light-mode: int,
+    red: float,
+    green: float,
+    blue: float,
+    low-red: float,
+    low-green: float,
+    low-blue: float,
+    brightness: float,
+    rainbow-seconds: float,
+    flash-low: bool,
+    game-color: bool,
+    player-leds: int,
+    mute-led: int,
+    rumble: bool,
+    rumble-strength: float,
+    touch-mode: int,
+    touch-sens: float,
+    tap-click: bool,
+    two-finger-scroll: bool,
+    scroll-speed: float,
+    invert-scroll: bool,
+    gyro-mode: int,
+    gyro-activation: int,
+    gyro-trigger: int,
+    gyro-sens-x: float,
+    gyro-sens-y: float,
+    gyro-invert-x: bool,
+    gyro-invert-y: bool,
+    gyro-axis: int,
+    gyro-smoothing: float,
+    gyro-deadzone: float,
+    gyro-stick-range: float,
+    gyro-anti: float,
+}
+
+export struct LiveData {
+    lx: float,
+    ly: float,
+    rx: float,
+    ry: float,
+    out-lx: float,
+    out-ly: float,
+    out-rx: float,
+    out-ry: float,
+    l2: float,
+    r2: float,
+    out-l2: float,
+    out-r2: float,
+    t1: bool,
+    t1x: float,
+    t1y: float,
+    t2: bool,
+    t2x: float,
+    t2y: float,
+    gyro-x: float,
+    gyro-y: float,
+    gyro-z: float,
+    accel-x: float,
+    accel-y: float,
+    accel-z: float,
+    gyro-active: bool,
+    has-motion: bool,
+    rate: int,
+}
+
+export struct LogLine {
+    time: string,
+    // 0 info, 1 avertissement, 2 erreur
+    level: int,
+    text: string,
+}
+
+export struct RuleRow {
+    program: string,
+    profile-index: int,
+}
+
+// Listes de choix (l'ordre correspond aux énumérations Rust).
+export global Lists {
+    in-out property <[string]> outputs: ["Manette Xbox 360", "Manette DualShock 4 (gyroscope, pavé tactile)", "Aucune (clavier et souris seulement)"];
+    in-out property <[string]> action-kinds: ["Par défaut", "Désactivé", "Bouton de manette", "Touche du clavier", "Souris", "Action spéciale"];
+    in-out property <[string]> pad-buttons: ["A", "B", "X", "Y"];
+    in-out property <[string]> keys: ["A", "B", "C"];
+    in-out property <[string]> mouse: ["Clic gauche", "Clic droit"];
+    in-out property <[string]> specials: ["Profil suivant", "Profil précédent"];
+    in-out property <[string]> curves: ["Linéaire", "Précision améliorée", "Quadratique", "Cubique", "Rapide au début", "Très rapide au début"];
+    in-out property <[string]> stick-outputs: ["Stick gauche", "Stick droit", "Souris", "Croix directionnelle", "Touches du clavier", "Désactivé"];
+    in-out property <[string]> effects: ["Aucun", "Résistance", "Détente d'arme", "Vibration"];
+    in-out property <[string]> light-modes: ["Couleur fixe", "Selon la batterie", "Arc-en-ciel", "Éteinte"];
+    in-out property <[string]> player-leds: ["Numéro de joueur", "Niveau de batterie", "Éteintes"];
+    in-out property <[string]> mute-leds: ["Éteinte", "Allumée", "Clignotante"];
+    in-out property <[string]> touch-modes: ["Désactivé", "Souris"];
+    in-out property <[string]> gyro-modes: ["Désactivé", "Souris", "Stick gauche", "Stick droit"];
+    in-out property <[string]> gyro-activations: ["Toujours actif", "Actif en maintenant un bouton", "Un appui active, un appui coupe", "Coupé en maintenant un bouton"];
+    in-out property <[string]> gyro-triggers: ["R1", "L1"];
+    in-out property <[string]> gyro-axes: ["Tourner (lacet)", "Incliner (roulis)", "Les deux"];
+    in-out property <[string]> themes: ["Comme Windows", "Sombre", "Clair"];
+    in-out property <[string]> idle-choices: ["Jamais", "Après 5 minutes", "Après 10 minutes", "Après 15 minutes", "Après 30 minutes", "Après 1 heure"];
+    in-out property <[color]> swatches: [#2f6bff, #00b7ff, #00d1a0, #3ccf4e, #c6e81f, #ffd400, #ff8a00, #ff3b30, #ff2d87, #b14bff, #ffffff, #7a7f8a];
+}
+
+export global App {
+    in-out property <string> version: "0.2.0";
+    in-out property <[SlotData]> slots;
+    in-out property <[string]> profiles: ["Par défaut"];
+    in-out property <bool> bus-missing;
+    in-out property <string> bus-error;
+    in-out property <bool> ds4windows;
+    // 0 rien à signaler, 1 HidHide absent, 2 occupé, 3 erreur
+    in-out property <int> hide-problem;
+    in-out property <string> hide-text;
+    in-out property <int> page: 0;
+    in-out property <int> live-slot: -1;
+    callback navigate(int);
+    callback set-slot-profile(int, int);
+    callback test-rumble(int);
+    callback recalibrate(int);
+    callback disconnect(int);
+    callback open-live(int);
+    callback close-live();
+    callback edit-profile(int);
+    callback open-url(string);
+}
+
+export global Live {
+    in-out property <LiveData> d;
+    in-out property <[bool]> pressed: [];
+    in-out property <[string]> labels: ["Croix", "Rond", "Carré", "Triangle", "L1", "R1", "L2", "R2", "Create", "Options", "L3", "R3", "PS", "Pavé", "Micro", "Haut", "Bas", "Gauche", "Droite", "Fn G", "Fn D", "Palette G", "Palette D"];
+    in-out property <string> title;
+    in-out property <bool> edge;
+}
+
+export global Ed {
+    in-out property <int> selected: 0;
+    in-out property <ProfileData> p;
+    in-out property <[BindingRow]> bindings;
+    in-out property <int> tab: 0;
+    in-out property <int> stick-side: 0;
+    in-out property <int> trigger-side: 1;
+    in-out property <string> ls-curve: "M 0 100 L 100 0";
+    in-out property <string> rs-curve: "M 0 100 L 100 0";
+    in-out property <string> l2-curve: "M 0 100 L 100 0";
+    in-out property <string> r2-curve: "M 0 100 L 100 0";
+    in-out property <string> used-by;
+    in-out property <string> message;
+    in-out property <bool> is-default: true;
+    callback select(int);
+    callback create();
+    callback duplicate();
+    callback rename(string);
+    callback delete();
+    callback import();
+    callback export();
+    callback reset();
+    callback test-rumble();
+    callback recalibrate();
+}
+
+export global Auto {
+    in-out property <bool> enabled: true;
+    in-out property <[RuleRow]> rules;
+    callback toggled(bool);
+    callback add-file();
+    callback add-text(string);
+    callback remove(int);
+    callback set-profile(int, int);
+}
+
+export global Prefs {
+    in-out property <bool> autostart;
+    in-out property <bool> start-minimized;
+    in-out property <bool> close-to-tray: true;
+    in-out property <bool> notifications: true;
+    in-out property <float> low-battery: 20;
+    in-out property <bool> hide-controller: true;
+    in-out property <int> idle-index;
+    in-out property <bool> dsu;
+    in-out property <int> dsu-port: 26760;
+    in-out property <string> dsu-text;
+    in-out property <int> theme;
+    callback changed();
+    callback open-profiles-folder();
+}
+
+export global Journal {
+    in-out property <[LogLine]> lines;
+    callback open-file();
+}

@@ -1,0 +1,54 @@
+[package]
+name = "ds4rust"
+version = "0.2.0"
+edition = "2021"
+description = "Manette PS5 (DualSense) sous Windows : manette Xbox 360 ou DS4 virtuelle, profils, gyroscope, en Rust"
+license = "MIT"
+repository = "https://github.com/luoxthedev/ds4rust"
+readme = "README.md"
+keywords = ["dualsense", "ps5", "gamepad", "ds4windows", "vigem"]
+categories = ["games", "hardware-support"]
+publish = false
+
+[target.'cfg(windows)'.dependencies]
+hidapi = { version = "2.6.7", default-features = false, features = ["windows-native"] }
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "software-renderer-path", "raw-window-handle-06"] }
+raw-window-handle = "0.6"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Shell",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Controls",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_System_IO",
+    "Win32_System_Console",
+    "Win32_System_SystemInformation",
+    "Win32_System_Registry",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_Storage_FileSystem",
+    "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_Devices_Properties",
+    "Win32_Devices_HumanInterfaceDevice",
+    "Win32_Devices_Bluetooth",
+    "Win32_UI_Controls_Dialogs",
+] }
+
+[build-dependencies]
+embed-resource = "3.0.12"
+slint-build = "1.19.1"
+
+# DS4Rust lui-même (dont le code généré pour l'interface, volumineux) est optimisé
+# pour la taille ; les bibliothèques (rendu de l'interface surtout) pour la vitesse.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.release.package."*"]
+opt-level = 3

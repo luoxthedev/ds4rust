@@ -1,0 +1,78 @@
+name: Release
+
+# Pousser un tag de version (par exemple `git tag v0.2.1 && git push origin v0.2.1`)
+# compile ds4rust.exe et publie la release GitHub correspondante.
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag existant à (re)publier, par exemple v0.2.0"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    name: Build et publication
+    runs-on: windows-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Vérifier que le tag correspond à la version de Cargo.toml
+        shell: bash
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n1)
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Le tag $TAG ne correspond pas à la version $version de Cargo.toml"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Tests
+        run: cargo test --locked
+
+      - name: Build release
+        run: cargo build --release --locked
+
+      - name: Préparer les fichiers
+        shell: bash
+        run: |
+          name="DS4Rust-$VERSION-windows-x64"
+          mkdir -p "dist/$name"
+          cp target/release/ds4rust.exe README.md CHANGELOG.md LICENSE "dist/$name/"
+          (cd dist && 7z a -tzip "$name.zip" "$name" > /dev/null)
+          cp target/release/ds4rust.exe dist/ds4rust.exe
+          (cd dist && sha256sum ds4rust.exe "$name.zip" > SHA256SUMS.txt)
+          # Notes de version : la section du CHANGELOG pour cette version.
+          awk -v v="$VERSION" '
+            /^## / { if (found) exit; if (index($0, "[" v "]") || index($0, " " v " ")) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > dist/notes.md
+          {
+            echo
+            echo "**Installation** : télécharge \`ds4rust.exe\` (ou le zip), installe [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases) et, conseillé, [HidHide](https://github.com/nefarius/HidHide/releases), ferme DS4Windows puis lance DS4Rust."
+          } >> dist/notes.md
+          cat dist/notes.md
+
+      - name: Publier la release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env.TAG }}
+          name: DS4Rust ${{ env.VERSION }}
+          body_path: dist/notes.md
+          files: |
+            dist/ds4rust.exe
+            dist/DS4Rust-${{ env.VERSION }}-windows-x64.zip
+            dist/SHA256SUMS.txt

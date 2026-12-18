@@ -1,0 +1,11 @@
+name: Proposer une idée
+description: Une fonction qui manque ou une amélioration
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: L'idée
+      description: Ce que tu voudrais, et dans quel jeu ou quelle situation ça servirait.
+    validations:
+      required: true
