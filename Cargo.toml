@@ -14,7 +14,7 @@ publish = false
 hidapi = { version = "2.6.7", default-features = false, features = ["windows-native"] }
 slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "software-renderer-path", "raw-window-handle-06"] }
 raw-window-handle = "0.6"
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_Graphics_Gdi",
