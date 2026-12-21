@@ -14,8 +14,9 @@ mémoire : il ne reste que l'icône de la zone de notification.
 
 Prends `ds4rust.exe` dans la [dernière release](https://github.com/luoxthedev/ds4rust/releases/latest)
 (Windows 10 ou 11, 64 bits). Il n'y a rien à installer à part les pilotes ci-dessous.
+À partir de la 1.3, DS4Rust se met ensuite à jour tout seul.
 
-## Ce que fait la version 0.2
+## Ce que fait DS4Rust
 
 - **Manettes** : jusqu'à 4 DualSense en USB ou Bluetooth, détectées dès qu'on les branche ou les
   allume. Pour chacune : batterie, latence, manette virtuelle, profil, test des vibrations,
@@ -46,6 +47,10 @@ Prends `ds4rust.exe` dans la [dernière release](https://github.com/luoxthedev/d
   dans les émulateurs (Cemu, Yuzu, Ryujinx, Dolphin…), thème clair / sombre / comme Windows.
 - **Zone de notification** : icône de batterie dessinée, info-bulle, menu (ouvrir, cacher la
   manette, quitter).
+- **Mises à jour automatiques** : DS4Rust regarde la dernière version publiée ici au lancement
+  puis toutes les 6 h, télécharge `ds4rust.exe`, vérifie son empreinte SHA-256 et le remplace
+  quand tu quittes l'application (ou tout de suite avec « Redémarrer maintenant »). Désactivable
+  dans Réglages.
 
 ## Avant de commencer
 
@@ -84,6 +89,8 @@ Correspondance par défaut (sortie Xbox 360) :
 - Réglages et profils : `%APPDATA%\DS4Rust\` (`settings.ini`, dossier `profiles`).
 - Journal : `ds4rust.log` (connexions, erreurs, jamais les entrées), visible aussi dans la page
   Journal.
+- Pendant une mise à jour, à côté de l'exécutable : `ds4rust.exe.update` (nouvelle version
+  vérifiée) puis `ds4rust.exe.old` (ancienne version, supprimée au lancement suivant).
 
 ## En cas de problème
 
@@ -125,8 +132,9 @@ redevances, qui demande d'afficher « Made with Slint » : c'est fait dans la pa
 | `src/engine.rs`, `src/controller.rs` | moteur : détection, un fil par manette, profils auto |
 | `src/vigem.rs`, `src/input_sim.rs`, `src/hidhide.rs` | manette virtuelle, clavier / souris, HidHide |
 | `src/gui.rs`, `src/tray.rs`, `ui/*.slint` | interface et zone de notification |
+| `src/update.rs` | mises à jour automatiques (WinHTTP, SHA-256, remplacement de l'exécutable) |
 | `src/icon.rs`, `src/log.rs`, `src/util.rs`, `src/paths.rs`, `src/keys.rs` | icônes, journal, utilitaires |
-| `res/` | icône, manifeste Windows et informations de version |
+| `res/` | icône, illustration de la manette, manifeste Windows et informations de version |
 
 ## Licence
 

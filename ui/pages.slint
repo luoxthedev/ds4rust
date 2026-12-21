@@ -2,7 +2,7 @@
 
 import { ComboBox, ScrollView, LineEdit, SpinBox, ListView, AboutSlint } from "std-widgets.slint";
 import { Theme, Icons, Icon, Card, PageHeader, SectionTitle, ActionButton, SettingRow, SwitchRow, ComboRow, SliderRow } from "theme.slint";
-import { App, Lists, Auto, Prefs, Journal } from "data.slint";
+import { App, Lists, Auto, Prefs, Journal, Updater } from "data.slint";
 
 export component AutoPage {
     property <string> typed;
@@ -203,6 +203,41 @@ export component SettingsPage {
                     checked <=> Prefs.close-to-tray;
                     toggled => {
                         Prefs.changed();
+                    }
+                }
+                SectionTitle {
+                    text: "Mises à jour";
+                    height: 34px;
+                    vertical-alignment: bottom;
+                }
+                SwitchRow {
+                    title: "Mettre à jour automatiquement";
+                    subtitle: "Cherche une nouvelle version au lancement puis toutes les 6 h, la télécharge et l'installe quand tu quittes DS4Rust.";
+                    icon: Icons.refresh;
+                    checked <=> Prefs.auto-update;
+                    toggled => {
+                        Prefs.changed();
+                    }
+                }
+                SettingRow {
+                    title: "DS4Rust \{App.version}";
+                    subtitle: Updater.text;
+                    icon: Updater.state == 4 ? Icons.sparkle : Updater.state == 5 ? Icons.alert : Icons.check;
+                    VerticalLayout {
+                        alignment: center;
+                        ActionButton {
+                            text: Updater.state == 4 ? "Redémarrer et installer" : Updater.state == 1 ? "Recherche…" : Updater.state == 3 ? "Téléchargement…" : "Rechercher";
+                            icon: Updater.state == 4 ? Icons.power : Icons.refresh;
+                            primary: Updater.state == 4;
+                            enabled: Updater.state != 1 && Updater.state != 3;
+                            clicked => {
+                                if Updater.state == 4 {
+                                    Updater.restart();
+                                } else {
+                                    Updater.check();
+                                }
+                            }
+                        }
                     }
                 }
                 SectionTitle {

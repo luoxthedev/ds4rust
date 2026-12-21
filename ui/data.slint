@@ -260,6 +260,7 @@ export global Prefs {
     in-out property <int> dsu-port: 26760;
     in-out property <string> dsu-text;
     in-out property <int> theme;
+    in-out property <bool> auto-update: true;
     callback changed();
     callback open-profiles-folder();
 }
@@ -267,4 +268,14 @@ export global Prefs {
 export global Journal {
     in-out property <[LogLine]> lines;
     callback open-file();
+}
+
+// Mises à jour automatiques.
+export global Updater {
+    // 0 pas encore vérifié, 1 recherche, 2 à jour, 3 téléchargement, 4 prête, 5 erreur
+    in-out property <int> state;
+    in-out property <string> version;
+    in-out property <string> text: "Pas encore vérifié.";
+    callback check();
+    callback restart();
 }

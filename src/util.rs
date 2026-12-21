@@ -4,6 +4,7 @@ use std::mem::{size_of, zeroed};
 use std::ptr::{null, null_mut};
 
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 use windows_sys::Win32::Devices::Bluetooth::{
     BluetoothFindFirstRadio, BluetoothFindNextRadio, BluetoothFindRadioClose, BLUETOOTH_FIND_RADIO_PARAMS,
@@ -64,15 +65,22 @@ pub fn alloc_console() {
     unsafe { AllocConsole() };
 }
 
-/// Renvoie `false` si DS4Rust tourne déjà.
-pub fn acquire_single_instance() -> bool {
+/// Renvoie `false` si DS4Rust tourne déjà (après avoir attendu jusqu'à `wait` qu'il se ferme).
+pub fn acquire_single_instance(wait: Duration) -> bool {
     let name = wide("Local\\DS4Rust-instance-unique");
-    let handle = unsafe { CreateMutexW(null(), 0, name.as_ptr()) };
-    if handle.is_null() {
-        return true;
+    let deadline = Instant::now() + wait;
+    loop {
+        let handle = unsafe { CreateMutexW(null(), 0, name.as_ptr()) };
+        if handle.is_null() || unsafe { GetLastError() } != ERROR_ALREADY_EXISTS {
+            // Le mutex reste ouvert jusqu'à la fin du processus.
+            return true;
+        }
+        unsafe { CloseHandle(handle) };
+        if Instant::now() >= deadline {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(250));
     }
-    // Le mutex reste ouvert jusqu'à la fin du processus.
-    unsafe { GetLastError() != ERROR_ALREADY_EXISTS }
 }
 
 /// Chemin de l'exécutable au format attendu par HidHide :

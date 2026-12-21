@@ -31,6 +31,7 @@ use crate::profile::{
     LightPreset, MouseButton, MuteLed, OutputKind, PadButton, PlayerLeds, Profile, Special, StickOutput, StickSettings,
     TouchMode, TriggerSettings,
 };
+use crate::update::{self, Status as UpdateStatus};
 use crate::{dualsense, keys, log, mapping, tray, util};
 
 slint::include_modules!();
@@ -101,6 +102,12 @@ pub fn run(shared: Arc<Shared>, engine: EngineHandle, start_hidden: bool) {
         },
     );
     tray::set_hide_checked(config::settings().hide_controller);
+    let update_tx = update::start(config::settings().auto_update, |status| {
+        let _ = slint::invoke_from_event_loop(move || {
+            with(|g| g.set_update(status));
+        });
+    });
+    with(|g| g.update_tx = Some(update_tx));
     with(|g| g.engine_update());
     if !start_hidden {
         open_window();
@@ -227,6 +234,8 @@ struct Gui {
     live_version: u64,
     live_slot: Option<usize>,
     ticks: u32,
+    update_tx: Option<Sender<update::Cmd>>,
+    update: UpdateStatus,
 }
 
 impl Gui {
@@ -263,6 +272,8 @@ impl Gui {
             live_version: 0,
             live_slot: None,
             ticks: 0,
+            update_tx: None,
+            update: UpdateStatus::Idle,
         };
         gui.m.profiles.set_vec(gui.profiles.iter().map(SharedString::from).collect::<Vec<_>>());
         gui
@@ -458,6 +469,16 @@ impl Gui {
             }
         });
 
+        let updater = w.global::<Updater>();
+        updater.on_check(|| {
+            with(|g| g.send_update(update::Cmd::Check));
+        });
+        updater.on_restart(|| {
+            log_info!("Redémarrage pour installer la mise à jour");
+            update::request_restart();
+            Timer::single_shot(Duration::ZERO, quit);
+        });
+
         let journal = w.global::<Journal>();
         journal.set_lines(ModelRc::from(self.m.log.clone()));
         journal.on_open_file(|| {
@@ -472,6 +493,7 @@ impl Gui {
     /// Remplit une fenêtre neuve avec l'état actuel.
     fn fill_window(&mut self, w: &MainWindow) {
         self.fill_prefs_of(w);
+        self.fill_update_of(w);
         self.fill_rules();
         self.fill_presets();
         w.global::<Auto>().set_enabled(config::settings().auto_profiles);
@@ -1131,6 +1153,7 @@ impl Gui {
         p.set_dsu_port(s.dsu_port as i32);
         p.set_dsu_text(dsu_text(&self.snapshot.dsu).into());
         p.set_theme(position(&config::Theme::ALL, s.theme));
+        p.set_auto_update(s.auto_update);
     }
 
     fn apply_prefs(&mut self) {
@@ -1159,7 +1182,11 @@ impl Gui {
             s.dsu_enabled = p.get_dsu();
             s.dsu_port = p.get_dsu_port().clamp(1024, 65535) as u16;
             s.theme = theme;
+            s.auto_update = p.get_auto_update();
         });
+        if p.get_auto_update() != before.auto_update {
+            self.send_update(update::Cmd::SetAuto(p.get_auto_update()));
+        }
         if hide != before.hide_controller {
             self.send(Cmd::SetHide(hide));
             tray::set_hide_checked(hide);
@@ -1172,6 +1199,46 @@ impl Gui {
             // Seuil de batterie : les indications « faible » changent.
             self.refresh_slots_into(&w);
         }
+    }
+
+    // ----- Mises à jour -----------------------------------------------------------------
+
+    fn send_update(&self, cmd: update::Cmd) {
+        if let Some(tx) = &self.update_tx {
+            let _ = tx.send(cmd);
+        }
+    }
+
+    fn set_update(&mut self, status: UpdateStatus) {
+        if let UpdateStatus::Ready(v) = &status {
+            if !matches!(self.update, UpdateStatus::Ready(_)) && config::settings().notifications {
+                tray::balloon(
+                    &format!("DS4Rust {v} est prêt"),
+                    "La mise à jour s'installe quand tu quittes DS4Rust, ou tout de suite avec « Redémarrer maintenant ».",
+                );
+            }
+        }
+        self.update = status;
+        if let Some(w) = self.window.as_ref().map(|w| w.clone_strong()) {
+            self.fill_update_of(&w);
+        }
+    }
+
+    fn fill_update_of(&self, w: &MainWindow) {
+        let (state, version, text) = match &self.update {
+            UpdateStatus::Idle => (0, "", "Pas encore vérifié.".to_string()),
+            UpdateStatus::Checking => (1, "", "Recherche d'une nouvelle version…".to_string()),
+            UpdateStatus::UpToDate => (2, "", "Tu as la dernière version.".to_string()),
+            UpdateStatus::Downloading(v) => (3, v.as_str(), format!("Téléchargement de la version {v}…")),
+            UpdateStatus::Ready(v) => {
+                (4, v.as_str(), format!("La version {v} est prête : elle s'installe quand tu quittes DS4Rust."))
+            }
+            UpdateStatus::Failed(e) => (5, "", format!("Vérification impossible : {e}")),
+        };
+        let u = w.global::<Updater>();
+        u.set_state(state);
+        u.set_version(version.into());
+        u.set_text(text.into());
     }
 
     fn apply_theme(&mut self) {

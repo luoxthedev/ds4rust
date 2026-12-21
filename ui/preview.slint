@@ -1,6 +1,6 @@
 // Aperçu pour les captures d'écran (non compilé dans l'application).
 
-import { MainWindow, App, Lists, Live, Ed, Auto, Prefs, Journal } from "main.slint";
+import { MainWindow, App, Lists, Live, Ed, Auto, Prefs, Journal, Updater } from "main.slint";
 
 export component Preview inherits MainWindow {
     in property <int> show-page: 0;
@@ -8,6 +8,7 @@ export component Preview inherits MainWindow {
     in property <bool> show-live;
     in property <bool> empty;
     in property <bool> dark: true;
+    in property <int> update-state: 4;
     dark-mode: root.dark;
     changed show-page => {
         App.page = root.show-page;
@@ -32,6 +33,9 @@ export component Preview inherits MainWindow {
             ];
         }
         App.hide-problem = 1;
+        Updater.state = root.update-state;
+        Updater.version = "1.3.1";
+        Updater.text = "La version 1.3.1 est prête : elle s'installe quand tu quittes DS4Rust.";
         App.page = root.show-page;
         App.live-slot = root.show-live ? 0 : -1;
         Ed.selected = 1;

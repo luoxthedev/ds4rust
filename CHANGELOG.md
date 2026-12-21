@@ -3,12 +3,25 @@
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les numéros de
 version suivent [SemVer](https://semver.org/lang/fr/).
 
+## [1.3.0] - 2026-12-21
+
+### Ajouté
+- Mises à jour automatiques : DS4Rust cherche une nouvelle version au lancement puis toutes les
+  6 h, la télécharge depuis GitHub, vérifie son empreinte SHA-256 et l'installe quand tu le
+  quittes. Bouton « Redémarrer maintenant » pour l'installer tout de suite, réglage pour
+  désactiver, bouton « Rechercher » dans Réglages.
+
+### Modifié
+- La manette affichée reprend fidèlement la vraie DualSense : silhouette, partie noire centrale,
+  pavé tactile, barres lumineuses le long du pavé, croix, touches, sticks et boutons. Toujours un
+  dessin vectoriel, sans photo ni logo.
+
 ## [1.2.0] - 2026-12-21
 
 ### Modifié
 - Nouvelle illustration de la DualSense, bien plus réaliste : coque avec reliefs et ombres, pavé
   tactile, croix directionnelle, touches d'action, sticks et boutons détaillés. La barre lumineuse
-  reste dessinée dans la vraie couleur de la manette. Dessin original (`res/dualsense.svg`).
+  reste dessinée dans la vraie couleur de la manette. Dessin vectoriel (`res/dualsense.svg`).
 - Passage en version 1.2.
 
 ## [0.2.2] - 2026-12-21
@@ -62,6 +75,7 @@ version suivent [SemVer](https://semver.org/lang/fr/).
 - Masquage de la vraie manette avec HidHide.
 - Réduction dans la zone de notification.
 
+[1.3.0]: https://github.com/luoxthedev/ds4rust/releases/tag/v1.3.0
 [1.2.0]: https://github.com/luoxthedev/ds4rust/releases/tag/v1.2.0
 [0.2.2]: https://github.com/luoxthedev/ds4rust/releases/tag/v0.2.2
 [0.2.1]: https://github.com/luoxthedev/ds4rust/releases/tag/v0.2.1

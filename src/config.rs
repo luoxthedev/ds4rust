@@ -73,6 +73,8 @@ pub struct Settings {
     pub auto_rules: Vec<AutoRule>,
     /// Ambiances lumineuses enregistrées par l'utilisateur.
     pub light_presets: Vec<LightPreset>,
+    /// Chercher, télécharger et installer les nouvelles versions tout seul.
+    pub auto_update: bool,
 }
 
 impl Default for Settings {
@@ -94,6 +96,7 @@ impl Default for Settings {
             auto_profiles: true,
             auto_rules: Vec::new(),
             light_presets: Vec::new(),
+            auto_update: true,
         }
     }
 }
@@ -134,6 +137,7 @@ impl Settings {
             line(&format!("slot{}_profile", i + 1), p.clone());
         }
         line("auto_profiles", (self.auto_profiles as u8).to_string());
+        line("auto_update", (self.auto_update as u8).to_string());
         for r in &self.auto_rules {
             line("auto_rule", format!("{}|{}", r.program, r.profile));
         }
@@ -182,6 +186,7 @@ impl Settings {
                     }
                 }
                 "auto_profiles" => s.auto_profiles = flag(value),
+                "auto_update" => s.auto_update = flag(value),
                 "light_preset" => {
                     if let Some(p) = LightPreset::from_text(value) {
                         s.light_presets.push(p);
@@ -470,6 +475,7 @@ mod tests {
             dsu_enabled: true,
             dsu_port: 26761,
             theme: Theme::Dark,
+            auto_update: false,
             ..Settings::default()
         };
         s.slot_profiles[2] = "Course".into();

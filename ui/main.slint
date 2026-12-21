@@ -1,13 +1,13 @@
 // Fenêtre principale de DS4Rust.
 
 import { Palette } from "std-widgets.slint";
-import { Theme, Icons, Icon, BatteryGauge } from "theme.slint";
-import { App, Lists, Live, Ed, Auto, Prefs, Journal } from "data.slint";
+import { Theme, Icons, Icon, BatteryGauge, ActionButton } from "theme.slint";
+import { App, Lists, Live, Ed, Auto, Prefs, Journal, Updater } from "data.slint";
 import { ControllersPage, LivePage } from "controllers.slint";
 import { ProfilesPage } from "profiles.slint";
 import { AutoPage, SettingsPage, LogPage, AboutPage } from "pages.slint";
 
-export { App, Lists, Live, Ed, Auto, Prefs, Journal, SlotData, BindingRow, StickData, TriggerData, ProfileData, LiveData, RuleRow, LogLine, PresetRow } from "data.slint";
+export { App, Lists, Live, Ed, Auto, Prefs, Journal, Updater, SlotData, BindingRow, StickData, TriggerData, ProfileData, LiveData, RuleRow, LogLine, PresetRow } from "data.slint";
 
 component NavItem inherits Rectangle {
     in property <string> text;
@@ -129,6 +129,52 @@ component Sidebar inherits Rectangle {
         }
         Rectangle {
             vertical-stretch: 1;
+        }
+        // Mise à jour en cours de téléchargement ou prête.
+        if Updater.state == 3 || Updater.state == 4: Rectangle {
+            border-radius: 8px;
+            background: Theme.accent.with-alpha(Theme.dark ? 0.12 : 0.09);
+            border-width: 1px;
+            border-color: Theme.accent.with-alpha(0.35);
+            VerticalLayout {
+                padding: 10px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 9px;
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            d: Icons.refresh;
+                            size: 18px;
+                            color: Theme.accent;
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 1px;
+                        horizontal-stretch: 1;
+                        Text {
+                            text: "DS4Rust \{Updater.version}";
+                            font-size: 12px;
+                            font-weight: 600;
+                            color: Theme.text;
+                        }
+                        Text {
+                            text: Updater.state == 4 ? "Prête : installée à la fermeture" : "Téléchargement…";
+                            font-size: 11px;
+                            color: Theme.text-muted;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+                if Updater.state == 4: ActionButton {
+                    text: "Redémarrer maintenant";
+                    icon: Icons.power;
+                    primary: true;
+                    clicked => {
+                        Updater.restart();
+                    }
+                }
+            }
         }
         for s in App.slots: Rectangle {
             height: 34px;
