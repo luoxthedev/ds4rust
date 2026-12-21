@@ -3,6 +3,17 @@
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les numéros de
 version suivent [SemVer](https://semver.org/lang/fr/).
 
+## [0.2.2] - 2026-12-21
+
+### Ajouté
+- Ambiances lumineuses : 12 presets prêts à l'emploi (Néon, Feu, Océan, Police…) dans l'onglet
+  Lumière, et possibilité d'enregistrer ses propres ambiances.
+- Nouveaux effets de barre lumineuse : respiration, dégradé entre deux couleurs, stroboscope.
+
+### Corrigé
+- Une erreur de lecture passagère (fréquente en Bluetooth) ne déconnecte plus la manette :
+  DS4Rust réessaie pendant 2 s avant de la considérer comme débranchée, et le note dans le journal.
+
 ## [0.2.1] - 2026-12-18
 
 ### Modifié
@@ -43,5 +54,6 @@ version suivent [SemVer](https://semver.org/lang/fr/).
 - Masquage de la vraie manette avec HidHide.
 - Réduction dans la zone de notification.
 
+[0.2.2]: https://github.com/luoxthedev/ds4rust/releases/tag/v0.2.2
 [0.2.1]: https://github.com/luoxthedev/ds4rust/releases/tag/v0.2.1
 [0.2.0]: https://github.com/luoxthedev/ds4rust/releases/tag/v0.2.0

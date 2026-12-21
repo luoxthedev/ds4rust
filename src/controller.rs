@@ -24,6 +24,8 @@ use crate::vigem::{Bus, Notification, Target, TargetKind};
 use crate::{dsu, lights, util};
 
 const READ_TIMEOUT_MS: i32 = 100;
+/// Durée pendant laquelle des erreurs de lecture sont tolérées avant de lâcher la manette.
+const READ_ERROR_GRACE: Duration = Duration::from_secs(2);
 const BT_SIMPLE_MODE_GRACE: Duration = Duration::from_millis(1500);
 /// Délai avant d'afficher une erreur de la manette virtuelle (refus persistants).
 const PAD_ERROR_GRACE: Duration = Duration::from_secs(3);
@@ -208,16 +210,42 @@ impl Controller {
         self.plug_target();
 
         let mut buf = [0u8; 128];
+        // Erreurs de lecture d'affilée : une erreur isolée (Bluetooth chargé, Windows qui
+        // annule une lecture) ne doit pas déconnecter la manette ; seule une erreur qui dure
+        // veut dire qu'elle est vraiment partie.
+        let mut errors: Option<(Instant, u32)> = None;
         while !self.quit {
             self.handle_commands();
             if self.quit {
                 break;
             }
             let n = match self.device.read_timeout(&mut buf, READ_TIMEOUT_MS) {
-                Ok(n) => n,
+                Ok(n) => {
+                    if let Some((since, count)) = errors.take() {
+                        log_info!(
+                            "{} : lecture rétablie après {count} erreur(s) en {} ms",
+                            self.name(),
+                            since.elapsed().as_millis()
+                        );
+                    }
+                    n
+                }
                 Err(e) => {
-                    log_info!("{} : lecture interrompue ({e})", self.name());
-                    break;
+                    let (since, count) = errors.get_or_insert((Instant::now(), 0));
+                    *count += 1;
+                    if *count == 1 {
+                        log_warn!("{} : erreur de lecture ({e}), nouvel essai", self.name());
+                    }
+                    if since.elapsed() >= READ_ERROR_GRACE {
+                        log_warn!(
+                            "{} : lecture impossible depuis {} s ({e}) : manette considérée comme débranchée",
+                            self.name(),
+                            READ_ERROR_GRACE.as_secs()
+                        );
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(50));
+                    continue;
                 }
             };
             if n == 0 {

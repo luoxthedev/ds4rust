@@ -486,17 +486,34 @@ pub enum LightMode {
     /// Dégradé entre la couleur « batterie faible » et la couleur principale.
     Battery,
     Rainbow,
+    /// La couleur principale s'allume et s'éteint doucement.
+    Breathing,
+    /// Passe doucement de la couleur principale à la deuxième couleur, et retour.
+    Gradient,
+    /// Clignote vite entre la couleur principale et la deuxième couleur.
+    Strobe,
     Off,
 }
 
 impl LightMode {
-    pub const ALL: [LightMode; 4] = [LightMode::Fixed, LightMode::Battery, LightMode::Rainbow, LightMode::Off];
+    pub const ALL: [LightMode; 7] = [
+        LightMode::Fixed,
+        LightMode::Battery,
+        LightMode::Rainbow,
+        LightMode::Breathing,
+        LightMode::Gradient,
+        LightMode::Strobe,
+        LightMode::Off,
+    ];
 
     pub fn key(self) -> &'static str {
         match self {
             LightMode::Fixed => "fixed",
             LightMode::Battery => "battery",
             LightMode::Rainbow => "rainbow",
+            LightMode::Breathing => "breathing",
+            LightMode::Gradient => "gradient",
+            LightMode::Strobe => "strobe",
             LightMode::Off => "off",
         }
     }
@@ -549,9 +566,11 @@ pub struct LightSettings {
     pub mode: LightMode,
     pub color: [u8; 3],
     pub low_color: [u8; 3],
+    /// Deuxième couleur des effets Dégradé et Stroboscope.
+    pub color2: [u8; 3],
     /// 0..100 %.
     pub brightness: u8,
-    /// Durée d'un tour de l'arc-en-ciel, en secondes.
+    /// Durée d'un cycle des effets (arc-en-ciel, respiration, dégradé, stroboscope), en secondes.
     pub rainbow_seconds: f32,
     /// Clignote en rouge quand la batterie est faible.
     pub flash_low_battery: bool,
@@ -567,6 +586,7 @@ impl Default for LightSettings {
             mode: LightMode::Fixed,
             color: [0x00, 0x50, 0xFF],
             low_color: [0xFF, 0x20, 0x00],
+            color2: [0xFF, 0x00, 0xA0],
             brightness: 100,
             rainbow_seconds: 6.0,
             flash_low_battery: true,
@@ -855,6 +875,7 @@ impl Profile {
         put("light.mode", l.mode.key().into());
         put("light.color", color_text(l.color));
         put("light.low_color", color_text(l.low_color));
+        put("light.color2", color_text(l.color2));
         put("light.brightness", l.brightness.to_string());
         put("light.rainbow_seconds", num(l.rainbow_seconds));
         put("light.flash_low_battery", flag(l.flash_low_battery));
@@ -983,8 +1004,13 @@ impl Profile {
                             l.low_color = c
                         }
                     }
+                    "color2" => {
+                        if let Some(c) = parse_color(value) {
+                            l.color2 = c
+                        }
+                    }
                     "brightness" => set_u8(&mut l.brightness, value, 0, 100),
-                    "rainbow_seconds" => set_num(&mut l.rainbow_seconds, value, 0.5, 120.0),
+                    "rainbow_seconds" => set_num(&mut l.rainbow_seconds, value, 0.2, 120.0),
                     "flash_low_battery" => l.flash_low_battery = parse_flag(value),
                     "game_color" => l.game_color = parse_flag(value),
                     "player_leds" => set_enum(&mut l.player_leds, &PlayerLeds::ALL, value, PlayerLeds::key),
@@ -1071,6 +1097,89 @@ fn set_u8(target: &mut u8, value: &str, min: u8, max: u8) {
 fn set_enum<T: Copy>(target: &mut T, all: &[T], value: &str, key: fn(T) -> &'static str) {
     if let Some(v) = all.iter().copied().find(|v| key(*v) == value) {
         *target = v;
+    }
+}
+
+/// Ambiance lumineuse prête à l'emploi : effet, couleurs, vitesse et luminosité.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LightPreset {
+    pub name: String,
+    pub mode: LightMode,
+    pub color: [u8; 3],
+    pub color2: [u8; 3],
+    pub seconds: f32,
+    pub brightness: u8,
+}
+
+impl LightPreset {
+    fn new(name: &str, mode: LightMode, color: u32, color2: u32, seconds: f32) -> LightPreset {
+        let rgb = |c: u32| [(c >> 16) as u8, (c >> 8) as u8, c as u8];
+        LightPreset { name: name.into(), mode, color: rgb(color), color2: rgb(color2), seconds, brightness: 100 }
+    }
+
+    /// Ambiances fournies avec DS4Rust.
+    pub fn builtin() -> Vec<LightPreset> {
+        use LightMode::*;
+        vec![
+            LightPreset::new("Bleu PlayStation", Fixed, 0x0050FF, 0x0050FF, 6.0),
+            LightPreset::new("Néon", Gradient, 0x00E5FF, 0xFF00C8, 4.0),
+            LightPreset::new("Feu", Gradient, 0xFF1800, 0xFF8C00, 1.5),
+            LightPreset::new("Océan", Gradient, 0x0030FF, 0x00D0B0, 6.0),
+            LightPreset::new("Coucher de soleil", Gradient, 0xFF4800, 0xA000FF, 8.0),
+            LightPreset::new("Forêt", Breathing, 0x10C040, 0x10C040, 5.0),
+            LightPreset::new("Sakura", Breathing, 0xFF6EB4, 0xFF6EB4, 4.0),
+            LightPreset::new("Matrix", Breathing, 0x00FF30, 0x00FF30, 2.0),
+            LightPreset::new("Police", Strobe, 0xFF0000, 0x0020FF, 0.6),
+            LightPreset::new("Arc-en-ciel", Rainbow, 0xFF0000, 0x0000FF, 6.0),
+            LightPreset::new("Glace", Fixed, 0x9FE6FF, 0x9FE6FF, 6.0),
+            LightPreset::new("Or", Fixed, 0xFFAA00, 0xFFAA00, 6.0),
+        ]
+    }
+
+    /// Ambiance tirée des réglages actuels d'un profil.
+    pub fn from_light(name: &str, l: &LightSettings) -> LightPreset {
+        LightPreset {
+            name: name.into(),
+            mode: l.mode,
+            color: l.color,
+            color2: l.color2,
+            seconds: l.rainbow_seconds,
+            brightness: l.brightness,
+        }
+    }
+
+    /// Applique l'ambiance (les autres réglages de lumière ne changent pas).
+    pub fn apply(&self, l: &mut LightSettings) {
+        l.mode = self.mode;
+        l.color = self.color;
+        l.color2 = self.color2;
+        l.rainbow_seconds = self.seconds;
+        l.brightness = self.brightness;
+    }
+
+    /// `nom|effet|#RRGGBB|#RRGGBB|secondes|luminosité`
+    pub fn to_text(&self) -> String {
+        format!(
+            "{}|{}|{}|{}|{}|{}",
+            self.name.replace('|', " "),
+            self.mode.key(),
+            color_text(self.color),
+            color_text(self.color2),
+            self.seconds,
+            self.brightness
+        )
+    }
+
+    pub fn from_text(text: &str) -> Option<LightPreset> {
+        let mut parts = text.split('|').map(str::trim);
+        let name = parts.next().filter(|n| !n.is_empty())?;
+        let mode_key = parts.next()?;
+        let mode = *LightMode::ALL.iter().find(|m| m.key() == mode_key)?;
+        let color = parse_color(parts.next()?)?;
+        let color2 = parse_color(parts.next()?)?;
+        let seconds = parts.next()?.parse::<f32>().ok().filter(|s| s.is_finite())?.clamp(0.2, 120.0);
+        let brightness = parts.next()?.parse::<u8>().ok()?.min(100);
+        Some(LightPreset { name: name.chars().take(40).collect(), mode, color, color2, seconds, brightness })
     }
 }
 
@@ -1196,5 +1305,21 @@ mod tests {
         assert_eq!(color_text([255, 0, 16]), "#FF0010");
         assert_eq!(num(0.1), "0.1");
         assert_eq!(num(1200.0), "1200");
+    }
+
+    #[test]
+    fn light_presets_round_trip_and_apply() {
+        for p in LightPreset::builtin() {
+            assert_eq!(LightPreset::from_text(&p.to_text()), Some(p.clone()), "{}", p.name);
+        }
+        assert_eq!(LightPreset::from_text("x|nope|#000000|#000000|1|100"), None);
+        let mut l = LightSettings::default();
+        let neon = &LightPreset::builtin()[1];
+        neon.apply(&mut l);
+        assert_eq!((l.mode, l.color2, l.rainbow_seconds), (LightMode::Gradient, neon.color2, 4.0));
+        assert_eq!(LightPreset::from_light("Neon", &l).color, neon.color);
+        let mut p = Profile::default();
+        p.light.color2 = [1, 2, 3];
+        assert_eq!(Profile::from_text(&p.to_text()).light.color2, [1, 2, 3]);
     }
 }

@@ -58,6 +58,15 @@ export struct TriggerData {
     frequency: float,
 }
 
+// Ambiance lumineuse (fournie ou enregistrée par l'utilisateur).
+export struct PresetRow {
+    name: string,
+    a: color,
+    b: color,
+    effect: string,
+    custom: bool,
+}
+
 export struct ProfileData {
     output: int,
     ls: StickData,
@@ -71,6 +80,9 @@ export struct ProfileData {
     low-red: float,
     low-green: float,
     low-blue: float,
+    red2: float,
+    green2: float,
+    blue2: float,
     brightness: float,
     rainbow-seconds: float,
     flash-low: bool,
@@ -152,7 +164,7 @@ export global Lists {
     in-out property <[string]> curves: ["Linéaire", "Précision améliorée", "Quadratique", "Cubique", "Rapide au début", "Très rapide au début"];
     in-out property <[string]> stick-outputs: ["Stick gauche", "Stick droit", "Souris", "Croix directionnelle", "Touches du clavier", "Désactivé"];
     in-out property <[string]> effects: ["Aucun", "Résistance", "Détente d'arme", "Vibration"];
-    in-out property <[string]> light-modes: ["Couleur fixe", "Selon la batterie", "Arc-en-ciel", "Éteinte"];
+    in-out property <[string]> light-modes: ["Couleur fixe", "Selon la batterie", "Arc-en-ciel", "Respiration", "Dégradé entre deux couleurs", "Stroboscope", "Éteinte"];
     in-out property <[string]> player-leds: ["Numéro de joueur", "Niveau de batterie", "Éteintes"];
     in-out property <[string]> mute-leds: ["Éteinte", "Allumée", "Clignotante"];
     in-out property <[string]> touch-modes: ["Désactivé", "Souris"];
@@ -210,6 +222,7 @@ export global Ed {
     in-out property <string> used-by;
     in-out property <string> message;
     in-out property <bool> is-default: true;
+    in-out property <[PresetRow]> presets;
     callback select(int);
     callback create();
     callback duplicate();
@@ -220,6 +233,9 @@ export global Ed {
     callback reset();
     callback test-rumble();
     callback recalibrate();
+    callback apply-preset(int);
+    callback save-preset(string);
+    callback delete-preset(int);
 }
 
 export global Auto {

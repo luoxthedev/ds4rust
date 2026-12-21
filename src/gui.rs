@@ -28,8 +28,8 @@ use crate::engine::{self, BusStatus, Cmd, DsuStatus, EngineHandle, Event, PadSta
 use crate::hidhide::HideState;
 use crate::profile::{
     default_action, Action, Binding, Curve, EffectKind, GyroActivation, GyroAxis, GyroMode, GyroTrigger, LightMode,
-    MouseButton, MuteLed, OutputKind, PadButton, PlayerLeds, Profile, Special, StickOutput, StickSettings, TouchMode,
-    TriggerSettings,
+    LightPreset, MouseButton, MuteLed, OutputKind, PadButton, PlayerLeds, Profile, Special, StickOutput, StickSettings,
+    TouchMode, TriggerSettings,
 };
 use crate::{dualsense, keys, log, mapping, tray, util};
 
@@ -42,6 +42,9 @@ const PREFS_DELAY: Duration = Duration::from_millis(350);
 const MESSAGE_TIME: Duration = Duration::from_secs(3);
 const OUTPUTS: [OutputKind; 3] = [OutputKind::Xbox360, OutputKind::DualShock4, OutputKind::None];
 /// Choix « Déconnecter une manette Bluetooth inactive », en minutes.
+/// Noms courts des effets lumineux, dans l'ordre de `LightMode::ALL`.
+const LIGHT_EFFECTS: [&str; 7] =
+    ["Couleur fixe", "Selon la batterie", "Arc-en-ciel", "Respiration", "Dégradé", "Stroboscope", "Éteinte"];
 const IDLE_CHOICES: [u32; 6] = [0, 5, 10, 15, 30, 60];
 const PROFILE_FILTER: [(&str, &str); 2] = [("Profils DS4Rust (*.ini)", "*.ini"), ("Tous les fichiers (*.*)", "*.*")];
 
@@ -198,6 +201,7 @@ struct Models {
     rules: Rc<VecModel<RuleRow>>,
     log: Rc<VecModel<LogLine>>,
     pressed: Rc<VecModel<bool>>,
+    presets: Rc<VecModel<PresetRow>>,
 }
 
 struct Gui {
@@ -241,6 +245,7 @@ impl Gui {
                 rules: Rc::new(VecModel::default()),
                 log: Rc::new(VecModel::default()),
                 pressed: Rc::new(VecModel::from(vec![false; BUTTON_COUNT])),
+                presets: Rc::new(VecModel::default()),
             },
             window: None,
             timer: Timer::default(),
@@ -412,6 +417,16 @@ impl Gui {
         ed.on_test_rumble(|| {
             with(|g| g.for_profile_slots(Cmd::TestRumble, "tester les vibrations"));
         });
+        ed.set_presets(ModelRc::from(self.m.presets.clone()));
+        ed.on_apply_preset(|index| {
+            with(|g| g.apply_preset(index));
+        });
+        ed.on_save_preset(|name| {
+            with(|g| g.save_preset(&name));
+        });
+        ed.on_delete_preset(|index| {
+            with(|g| g.delete_preset(index));
+        });
         ed.on_recalibrate(|| {
             with(|g| g.for_profile_slots(Cmd::RecalibrateGyro, "recalibrer le gyroscope"));
         });
@@ -458,6 +473,7 @@ impl Gui {
     fn fill_window(&mut self, w: &MainWindow) {
         self.fill_prefs_of(w);
         self.fill_rules();
+        self.fill_presets();
         w.global::<Auto>().set_enabled(config::settings().auto_profiles);
         self.refresh_slots_into(w);
         self.log_version = 0;
@@ -879,6 +895,86 @@ impl Gui {
             }
             Err(e) => self.flash(&e),
         }
+    }
+
+    // ----- Ambiances lumineuses ---------------------------------------------------------
+
+    /// Ambiances fournies puis celles de l'utilisateur.
+    fn all_presets(&self) -> Vec<LightPreset> {
+        let mut all = LightPreset::builtin();
+        all.extend(config::settings().light_presets);
+        all
+    }
+
+    fn fill_presets(&self) {
+        let builtin = LightPreset::builtin().len();
+        let rows: Vec<PresetRow> = self
+            .all_presets()
+            .iter()
+            .enumerate()
+            .map(|(i, p)| {
+                let rgb = |c: [u8; 3]| Color::from_rgb_u8(c[0], c[1], c[2]);
+                let two = matches!(p.mode, LightMode::Gradient | LightMode::Strobe);
+                let (a, b) = match p.mode {
+                    LightMode::Rainbow => (Color::from_rgb_u8(255, 0, 0), Color::from_rgb_u8(0, 0, 255)),
+                    LightMode::Off => (Color::from_rgb_u8(20, 20, 20), Color::from_rgb_u8(20, 20, 20)),
+                    _ => (rgb(p.color), if two { rgb(p.color2) } else { rgb(p.color) }),
+                };
+                PresetRow {
+                    name: p.name.as_str().into(),
+                    a,
+                    b,
+                    effect: LIGHT_EFFECTS[position(&LightMode::ALL, p.mode) as usize].into(),
+                    custom: i >= builtin,
+                }
+            })
+            .collect();
+        self.m.presets.set_vec(rows);
+    }
+
+    /// Remplace le profil ouvert (déjà lu par `poll_editor`) et l'applique aux manettes.
+    fn replace_edited(&mut self, profile: Profile) {
+        self.edit_data = to_data(&profile);
+        self.edit_profile = profile.clone();
+        if let Some(w) = &self.window {
+            w.global::<Ed>().set_p(self.edit_data.clone());
+        }
+        self.send(Cmd::ProfileEdited { name: self.edit_name.clone(), profile: Box::new(profile) });
+        self.save_at = Some(Instant::now() + SAVE_DELAY);
+    }
+
+    fn apply_preset(&mut self, index: i32) {
+        self.poll_editor();
+        let Some(preset) = self.all_presets().get(index.max(0) as usize).cloned() else { return };
+        let mut profile = self.edit_profile.clone();
+        preset.apply(&mut profile.light);
+        log_info!("Ambiance « {} » appliquée au profil « {} »", preset.name, self.edit_name);
+        self.replace_edited(profile);
+    }
+
+    fn save_preset(&mut self, name: &str) {
+        let name: String = name.trim().replace('|', " ").chars().take(40).collect();
+        if name.is_empty() {
+            return;
+        }
+        self.poll_editor();
+        let preset = LightPreset::from_light(&name, &self.edit_profile.light);
+        config::update_settings(|s| match s.light_presets.iter_mut().find(|p| same_name(&p.name, &name)) {
+            Some(existing) => *existing = preset,
+            None => s.light_presets.push(preset),
+        });
+        self.fill_presets();
+        self.flash(&format!("Ambiance « {name} » enregistrée"));
+    }
+
+    fn delete_preset(&mut self, index: i32) {
+        let Some(custom) = (index.max(0) as usize).checked_sub(LightPreset::builtin().len()) else { return };
+        config::update_settings(|s| {
+            if custom < s.light_presets.len() {
+                s.light_presets.remove(custom);
+            }
+        });
+        self.fill_presets();
     }
 
     fn reset_profile(&mut self) {
@@ -1349,6 +1445,9 @@ fn to_data(p: &Profile) -> ProfileData {
         low_red: l.low_color[0] as f32,
         low_green: l.low_color[1] as f32,
         low_blue: l.low_color[2] as f32,
+        red2: l.color2[0] as f32,
+        green2: l.color2[1] as f32,
+        blue2: l.color2[2] as f32,
         brightness: l.brightness as f32,
         rainbow_seconds: l.rainbow_seconds,
         flash_low: l.flash_low_battery,
@@ -1440,7 +1539,8 @@ fn from_data(d: &ProfileData, rows: &[BindingRow], base: &Profile) -> Profile {
     l.color = [byte(d.red, 0, 255), byte(d.green, 0, 255), byte(d.blue, 0, 255)];
     l.low_color = [byte(d.low_red, 0, 255), byte(d.low_green, 0, 255), byte(d.low_blue, 0, 255)];
     l.brightness = byte(d.brightness, 0, 100);
-    l.rainbow_seconds = d.rainbow_seconds.round().clamp(1.0, 60.0);
+    l.color2 = [byte(d.red2, 0, 255), byte(d.green2, 0, 255), byte(d.blue2, 0, 255)];
+    l.rainbow_seconds = ((d.rainbow_seconds * 10.0).round() / 10.0).clamp(0.2, 120.0);
     l.flash_low_battery = d.flash_low;
     l.game_color = d.game_color;
     l.player_leds = PlayerLeds::ALL[index(d.player_leds, PlayerLeds::ALL.len())];

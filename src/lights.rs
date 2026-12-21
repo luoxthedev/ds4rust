@@ -57,6 +57,16 @@ fn scale(c: [u8; 3], k: f64) -> [u8; 3] {
     [(c[0] as f64 * k).round() as u8, (c[1] as f64 * k).round() as u8, (c[2] as f64 * k).round() as u8]
 }
 
+/// Durée d'un cycle d'animation, en secondes.
+fn cycle(l: &LightSettings) -> f64 {
+    (l.rainbow_seconds as f64).max(0.2)
+}
+
+/// Onde douce de 0 à 1 puis retour à 0 sur une période.
+fn wave(now: f64, period: f64) -> f64 {
+    0.5 - 0.5 * (now / period * std::f64::consts::TAU).cos()
+}
+
 /// Couleur de la barre lumineuse.
 pub fn lightbar(l: &LightSettings, ctx: &Context) -> [u8; 3] {
     let now = quantize(ctx.now);
@@ -81,7 +91,19 @@ pub fn lightbar(l: &LightSettings, ctx: &Context) -> [u8; 3] {
                 }
                 lerp(l.low_color, l.color, b.percent as f64 / 100.0)
             }
-            LightMode::Rainbow => hsv(now / l.rainbow_seconds.max(0.5) as f64),
+            LightMode::Rainbow => hsv(now / cycle(l)),
+            LightMode::Breathing => {
+                brightness *= 0.05 + 0.95 * wave(now, cycle(l));
+                l.color
+            }
+            LightMode::Gradient => lerp(l.color, l.color2, wave(now, cycle(l))),
+            LightMode::Strobe => {
+                if (now / cycle(l)).fract() < 0.5 {
+                    l.color
+                } else {
+                    l.color2
+                }
+            }
             LightMode::Off => [0, 0, 0],
         },
     };
@@ -193,5 +215,25 @@ mod tests {
         assert_eq!(output_state(&p, &c).rumble_left, 0);
         p.light.player_leds = PlayerLeds::Battery;
         assert_eq!(output_state(&p, &c).player_leds, 0b00111);
+    }
+
+    #[test]
+    fn gradient_breathing_and_strobe() {
+        let l = LightSettings {
+            mode: LightMode::Gradient,
+            color: [255, 0, 0],
+            color2: [0, 0, 255],
+            rainbow_seconds: 4.0,
+            flash_low_battery: false,
+            ..LightSettings::default()
+        };
+        let at = |t: f64, l: &LightSettings| lightbar(l, &Context { now: t, ..ctx(80, Power::Discharging) });
+        assert_eq!(at(0.0, &l), [255, 0, 0]);
+        assert_eq!(at(2.0, &l), [0, 0, 255]);
+        let b = LightSettings { mode: LightMode::Breathing, ..l };
+        assert!(at(0.0, &b)[0] < 20 && at(2.0, &b)[0] == 255);
+        let s = LightSettings { mode: LightMode::Strobe, rainbow_seconds: 1.0, ..l };
+        assert_eq!(at(0.1, &s), [255, 0, 0]);
+        assert_eq!(at(0.6, &s), [0, 0, 255]);
     }
 }

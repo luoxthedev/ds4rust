@@ -2,7 +2,7 @@
 
 import { ComboBox, ScrollView, CheckBox, LineEdit, Slider } from "std-widgets.slint";
 import { Theme, Icons, Icon, Card, PageHeader, SectionTitle, ActionButton, SettingRow, SwitchRow, ComboRow, SliderRow, Swatch, Pills, ControllerArt } from "theme.slint";
-import { App, Lists, Ed, StickData, TriggerData } from "data.slint";
+import { App, Lists, Ed, StickData, TriggerData, PresetRow } from "data.slint";
 
 // Aperçu d'une courbe de réponse (chemin calculé par Rust dans un repère 100 × 100).
 component CurvePreview inherits Rectangle {
@@ -580,37 +580,187 @@ component TriggersTab {
     }
 }
 
+// Vignette d'une ambiance : dégradé de ses deux couleurs, nom et effet.
+component PresetTile inherits Rectangle {
+    in property <PresetRow> data;
+    callback clicked;
+    callback remove;
+    border-radius: 10px;
+    background: ta.has-hover ? Theme.card-alt.brighter(Theme.dark ? 0.15 : -0.03) : Theme.card-alt;
+    border-width: 1px;
+    border-color: ta.has-hover ? Theme.accent : Theme.card-border;
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px;
+        height: 30px;
+        border-radius: 7px;
+        background: @linear-gradient(90deg, root.data.a 0%, root.data.b 100%);
+    }
+    Text {
+        x: 10px;
+        y: 44px;
+        width: parent.width - 20px - (root.data.custom ? 18px : 0px);
+        text: root.data.name;
+        font-size: 12px;
+        font-weight: 600;
+        color: Theme.text;
+        overflow: elide;
+    }
+    Text {
+        x: 10px;
+        y: 60px;
+        width: parent.width - 20px;
+        text: root.data.effect;
+        font-size: 11px;
+        color: Theme.text-muted;
+        overflow: elide;
+    }
+    if root.data.custom: Rectangle {
+        x: parent.width - 26px;
+        y: 42px;
+        width: 20px;
+        height: 20px;
+        border-radius: 5px;
+        background: del.has-hover ? Theme.bad.with-alpha(0.18) : transparent;
+        Icon {
+            x: 3px;
+            y: 3px;
+            size: 14px;
+            d: Icons.trash;
+            color: del.has-hover ? Theme.bad : Theme.text-faint;
+        }
+        del := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.remove();
+            }
+        }
+    }
+}
+
+// Ambiances lumineuses : un clic applique l'effet et les couleurs au profil.
+component PresetGallery inherits Card {
+    property <length> tile-width: 138px;
+    property <length> tile-height: 80px;
+    property <length> gap: 8px;
+    property <int> columns: max(1, floor((self.width - 32px + root.gap) / (root.tile-width + root.gap)));
+    property <int> rows: ceil(Ed.presets.length / root.columns);
+    property <string> new-name;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 10px;
+            Icon {
+                size: 18px;
+                d: Icons.sparkle;
+                color: Theme.accent;
+            }
+            VerticalLayout {
+                spacing: 2px;
+                Text {
+                    text: "Ambiances";
+                    font-size: 13px;
+                    color: Theme.text;
+                }
+                Text {
+                    text: "Un clic applique l'effet, les couleurs, la vitesse et la luminosité.";
+                    font-size: 12px;
+                    color: Theme.text-muted;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        Rectangle {
+            height: root.rows * root.tile-height + (root.rows - 1) * root.gap;
+            for p[i] in Ed.presets: PresetTile {
+                x: mod(i, root.columns) * (root.tile-width + root.gap);
+                y: floor(i / root.columns) * (root.tile-height + root.gap);
+                width: root.tile-width;
+                height: root.tile-height;
+                data: p;
+                clicked => {
+                    Ed.apply-preset(i);
+                }
+                remove => {
+                    Ed.delete-preset(i);
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            name := LineEdit {
+                placeholder-text: "Nom de ton ambiance";
+                text <=> root.new-name;
+                accepted => {
+                    if root.new-name != "" {
+                        Ed.save-preset(root.new-name);
+                        root.new-name = "";
+                    }
+                }
+            }
+            ActionButton {
+                text: "Enregistrer l'ambiance actuelle";
+                icon: Icons.plus;
+                enabled: root.new-name != "";
+                clicked => {
+                    Ed.save-preset(root.new-name);
+                    root.new-name = "";
+                }
+            }
+        }
+    }
+}
+
 component LightTab {
+    // Effets : 0 fixe, 1 batterie, 2 arc-en-ciel, 3 respiration, 4 dégradé, 5 stroboscope, 6 éteinte.
+    property <int> mode: Ed.p.light-mode;
     VerticalLayout {
         spacing: 6px;
+        PresetGallery { }
         ComboRow {
-            title: "Barre lumineuse";
+            title: "Effet de la barre lumineuse";
             icon: Icons.sparkle;
             model: Lists.light-modes;
             current-index <=> Ed.p.light-mode;
         }
-        if Ed.p.light-mode <= 1: ColorEditor {
-            title: Ed.p.light-mode == 1 ? "Batterie pleine" : "Couleur";
-            subtitle: Ed.p.light-mode == 1 ? "La couleur glisse vers celle de la batterie faible quand la charge baisse." : "";
+        if root.mode != 2 && root.mode != 6: ColorEditor {
+            title: root.mode == 1 ? "Batterie pleine" : root.mode >= 4 ? "Première couleur" : "Couleur";
+            subtitle: root.mode == 1 ? "La couleur glisse vers celle de la batterie faible quand la charge baisse." : "";
             red <=> Ed.p.red;
             green <=> Ed.p.green;
             blue <=> Ed.p.blue;
         }
-        if Ed.p.light-mode == 1: ColorEditor {
+        if root.mode == 1: ColorEditor {
             title: "Batterie faible";
             red <=> Ed.p.low-red;
             green <=> Ed.p.low-green;
             blue <=> Ed.p.low-blue;
         }
-        if Ed.p.light-mode == 2: SliderRow {
-            title: "Durée d'un tour de l'arc-en-ciel";
-            minimum: 1;
-            maximum: 60;
-            step: 1;
+        if root.mode == 4 || root.mode == 5: ColorEditor {
+            title: "Deuxième couleur";
+            red <=> Ed.p.red2;
+            green <=> Ed.p.green2;
+            blue <=> Ed.p.blue2;
+        }
+        if root.mode >= 2 && root.mode <= 5: SliderRow {
+            title: root.mode == 2 ? "Durée d'un tour de l'arc-en-ciel" : root.mode == 5 ? "Durée d'un clignotement" : "Durée d'un cycle";
+            subtitle: "Plus c'est court, plus l'effet est rapide.";
+            minimum: 0.2;
+            maximum: 30;
+            step: 0.1;
+            decimals: 1;
             unit: " s";
             value <=> Ed.p.rainbow-seconds;
         }
-        if Ed.p.light-mode != 3: SliderRow {
+        if root.mode != 6: SliderRow {
             title: "Luminosité";
             minimum: 0;
             maximum: 100;

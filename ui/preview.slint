@@ -38,6 +38,21 @@ export component Preview inherits MainWindow {
         Ed.is-default = false;
         Ed.used-by = "Utilisé par la manette 1 (choisi automatiquement pour eldenring.exe)";
         Ed.message = "Enregistré";
+        Ed.presets = [
+            { name: "Bleu PlayStation", a: #0050ff, b: #0050ff, effect: "Couleur fixe", custom: false },
+            { name: "Néon", a: #00e5ff, b: #ff00c8, effect: "Dégradé", custom: false },
+            { name: "Feu", a: #ff1800, b: #ff8c00, effect: "Dégradé", custom: false },
+            { name: "Océan", a: #0030ff, b: #00d0b0, effect: "Dégradé", custom: false },
+            { name: "Coucher de soleil", a: #ff4800, b: #a000ff, effect: "Dégradé", custom: false },
+            { name: "Forêt", a: #10c040, b: #10c040, effect: "Respiration", custom: false },
+            { name: "Sakura", a: #ff6eb4, b: #ff6eb4, effect: "Respiration", custom: false },
+            { name: "Matrix", a: #00ff30, b: #00ff30, effect: "Respiration", custom: false },
+            { name: "Police", a: #ff0000, b: #0020ff, effect: "Stroboscope", custom: false },
+            { name: "Arc-en-ciel", a: #ff0000, b: #0000ff, effect: "Arc-en-ciel", custom: false },
+            { name: "Glace", a: #9fe6ff, b: #9fe6ff, effect: "Couleur fixe", custom: false },
+            { name: "Or", a: #ffaa00, b: #ffaa00, effect: "Couleur fixe", custom: false },
+            { name: "Mon setup violet", a: #7a00ff, b: #ff00aa, effect: "Dégradé", custom: true },
+        ];
         Ed.tab = root.show-tab;
         Ed.p = {
             output: 0,
@@ -45,7 +60,7 @@ export component Preview inherits MainWindow {
             rs: { output: 4, deadzone: 8, anti-deadzone: 10, max-zone: 95, sensitivity: 120, curve: 0, mouse-speed: 1200, key-up: 0, key-down: 1, key-left: 2, key-right: 3 },
             l2: { deadzone: 0, max-zone: 100, sensitivity: 100, curve: 0, effect: 1, start: 2, end: 6, strength: 5, frequency: 30 },
             r2: { deadzone: 4, max-zone: 100, sensitivity: 100, curve: 0, effect: 2, start: 3, end: 6, strength: 6, frequency: 30 },
-            light-mode: 1, red: 0, green: 80, blue: 255, low-red: 255, low-green: 32, low-blue: 0, brightness: 100, rainbow-seconds: 6,
+            light-mode: 4, red: 0, green: 229, blue: 255, low-red: 255, low-green: 32, low-blue: 0, red2: 255, green2: 0, blue2: 200, brightness: 100, rainbow-seconds: 6,
             flash-low: true, game-color: true, player-leds: 0, mute-led: 0, rumble: true, rumble-strength: 100,
             touch-mode: 1, touch-sens: 100, tap-click: true, two-finger-scroll: true, scroll-speed: 100, invert-scroll: false,
             gyro-mode: 1, gyro-activation: 1, gyro-trigger: 0, gyro-sens-x: 100, gyro-sens-y: 100, gyro-axis: 0, gyro-smoothing: 30, gyro-deadzone: 0.5, gyro-stick-range: 120, gyro-anti: 15,

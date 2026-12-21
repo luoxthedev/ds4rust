@@ -31,8 +31,10 @@ Prends `ds4rust.exe` dans la [dernière release](https://github.com/luoxthedev/d
   - sticks : zone morte, anti zone morte, zone max, sensibilité, 6 courbes, inversion, sortie vers
     l'autre stick, la souris, les touches ou la croix ;
   - gâchettes : mêmes réglages, plus les gâchettes adaptatives (résistance, clic d'arme, vibration) ;
-  - lumière : couleur fixe, selon la batterie, arc-en-ciel ou éteinte, luminosité, clignotement
-    batterie faible, couleur du jeu (sortie DS4), LED joueur et LED du micro ;
+  - lumière : couleur fixe, selon la batterie, arc-en-ciel, respiration, dégradé entre deux
+    couleurs, stroboscope ou éteinte, luminosité, clignotement batterie faible, couleur du jeu
+    (sortie DS4), LED joueur et LED du micro ; ambiances prêtes à l'emploi (Néon, Feu, Océan,
+    Police…) et ambiances personnelles enregistrables ;
   - pavé tactile en souris (toucher pour cliquer, clic gauche / droit selon le côté, défilement à
     deux doigts) ;
   - gyroscope en souris ou en stick : toujours, en maintenant ou en basculant un bouton,

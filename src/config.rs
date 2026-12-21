@@ -9,7 +9,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
-use crate::profile::{sanitize_name, Profile};
+use crate::profile::{sanitize_name, LightPreset, Profile};
 
 pub const DEFAULT_PROFILE: &str = "Par défaut";
 pub const MAX_SLOTS: usize = 4;
@@ -42,7 +42,7 @@ pub struct AutoRule {
     pub profile: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Settings {
     /// Masquer la vraie manette aux jeux avec HidHide pendant que DS4Rust tourne.
     pub hide_controller: bool,
@@ -71,6 +71,8 @@ pub struct Settings {
     pub slot_profiles: [String; MAX_SLOTS],
     pub auto_profiles: bool,
     pub auto_rules: Vec<AutoRule>,
+    /// Ambiances lumineuses enregistrées par l'utilisateur.
+    pub light_presets: Vec<LightPreset>,
 }
 
 impl Default for Settings {
@@ -91,6 +93,7 @@ impl Default for Settings {
             slot_profiles: std::array::from_fn(|_| DEFAULT_PROFILE.to_string()),
             auto_profiles: true,
             auto_rules: Vec::new(),
+            light_presets: Vec::new(),
         }
     }
 }
@@ -134,6 +137,9 @@ impl Settings {
         for r in &self.auto_rules {
             line("auto_rule", format!("{}|{}", r.program, r.profile));
         }
+        for p in &self.light_presets {
+            line("light_preset", p.to_text());
+        }
         out
     }
 
@@ -176,6 +182,11 @@ impl Settings {
                     }
                 }
                 "auto_profiles" => s.auto_profiles = flag(value),
+                "light_preset" => {
+                    if let Some(p) = LightPreset::from_text(value) {
+                        s.light_presets.push(p);
+                    }
+                }
                 "auto_rule" => {
                     if let Some((program, profile)) = value.split_once('|') {
                         let (program, profile) = (program.trim(), sanitize_name(profile));
@@ -464,6 +475,9 @@ mod tests {
         s.slot_profiles[2] = "Course".into();
         s.auto_rules.push(AutoRule { program: "C:\\Jeux\\forza.exe".into(), profile: "Course".into() });
         s.auto_rules.push(AutoRule { program: "eldenring.exe".into(), profile: "Souls".into() });
+        let mut preset = crate::profile::LightPreset::builtin()[2].clone();
+        preset.name = "Mon feu".into();
+        s.light_presets.push(preset);
         assert_eq!(Settings::from_text(&s.to_text()), s);
         assert_eq!(Settings::from_text(""), Settings::default());
     }
