@@ -20,9 +20,6 @@ export global Theme {
     out property <color> warn: dark ? #fbbf24 : #d97706;
     out property <color> bad: dark ? #f87171 : #dc2626;
     out property <color> track: dark ? #ffffff14 : #0000000f;
-    out property <color> shell: dark ? #e7e9ee : #ffffff;
-    out property <color> shell-line: dark ? #00000000 : #00000026;
-    out property <color> shell-dark: #1d1f25;
     out property <length> radius: 10px;
 }
 
@@ -55,15 +52,7 @@ export global Icons {
     out property <string> sparkle: "M 12 3 L 13.8 9.2 L 20 11 L 13.8 12.8 L 12 19 L 10.2 12.8 L 4 11 L 10.2 9.2 Z";
 
     // DualSense vue de face (240 × 160).
-    out property <string> ds-body: "M 88 14 L 152 14 C 170 14 182 16 194 21 C 212 28 222 42 228 64 C 236 94 240 124 231 142 C 224 155 205 157 194 146 C 184 136 177 121 169 109 C 163 100 156 97 147 97 L 93 97 C 84 97 77 100 71 109 C 63 121 56 136 46 146 C 35 157 16 155 9 142 C 0 124 4 94 12 64 C 18 42 28 28 46 21 C 58 16 70 14 88 14 Z";
-    out property <string> ds-center: "M 64 62 C 64 58 67 56 71 56 L 169 56 C 173 56 176 58 176 62 C 177 78 172 92 160 99 L 80 99 C 68 92 63 78 64 62 Z";
-    out property <string> ds-touchpad: "M 87 17 L 153 17 C 157 17 159 19 159 23 L 157 54 C 157 57 155 59 152 59 L 88 59 C 85 59 83 57 83 54 L 81 23 C 81 19 83 17 87 17 Z";
     out property <string> ds-light: "M 76.5 22 L 79 22 L 80.6 55 L 78.1 55 Z M 161 22 L 163.5 22 L 161.9 55 L 159.4 55 Z";
-    out property <string> ds-dpad: "M 47 44 L 53 44 L 53 51 L 60 51 L 60 57 L 53 57 L 53 64 L 47 64 L 47 57 L 40 57 L 40 51 L 47 51 Z";
-    out property <string> ds-face: "M 185.4 43 A 4.6 4.6 0 1 0 194.6 43 A 4.6 4.6 0 1 0 185.4 43 Z M 195.4 54 A 4.6 4.6 0 1 0 204.6 54 A 4.6 4.6 0 1 0 195.4 54 Z M 185.4 65 A 4.6 4.6 0 1 0 194.6 65 A 4.6 4.6 0 1 0 185.4 65 Z M 175.4 54 A 4.6 4.6 0 1 0 184.6 54 A 4.6 4.6 0 1 0 175.4 54 Z";
-    out property <string> ds-sticks-outer: "M 80.5 79 A 12.5 12.5 0 1 0 105.5 79 A 12.5 12.5 0 1 0 80.5 79 Z M 134.5 79 A 12.5 12.5 0 1 0 159.5 79 A 12.5 12.5 0 1 0 134.5 79 Z";
-    out property <string> ds-sticks-inner: "M 85 79 A 8 8 0 1 0 101 79 A 8 8 0 1 0 85 79 Z M 139 79 A 8 8 0 1 0 155 79 A 8 8 0 1 0 139 79 Z";
-    out property <string> ds-small: "M 116.4 86 A 3.6 3.6 0 1 0 123.6 86 A 3.6 3.6 0 1 0 116.4 86 Z M 114 93 L 126 93 L 126 96 L 114 96 Z M 70 20 L 74 20 L 75 29 L 71 29 Z M 166 20 L 170 20 L 169 29 L 165 29 Z";
 }
 
 // Icône au trait.
@@ -96,42 +85,32 @@ export component ControllerArt {
     Rectangle {
         width: root.w;
         height: root.h;
-        // Halo de la barre lumineuse.
-        glow := Rectangle {
-            x: parent.width * 0.27;
-            y: parent.height * 0.02;
-            width: parent.width * 0.46;
-            height: parent.height * 0.42;
+        // Halo de la barre lumineuse, derrière la manette.
+        Rectangle {
+            x: parent.width * 0.22;
+            y: -parent.height * 0.04;
+            width: parent.width * 0.56;
+            height: parent.height * 0.5;
             border-radius: self.height / 2;
-            background: @radial-gradient(circle, root.light.with-alpha(root.faded ? 0 : 0.35) 0%, transparent 70%);
+            background: @radial-gradient(circle, root.light.with-alpha(root.faded ? 0 : 0.4) 0%, transparent 70%);
         }
+        // Illustration originale (res/dualsense.svg), sans les barres lumineuses.
+        Image {
+            width: 100%;
+            height: 100%;
+            source: @image-url("../res/dualsense.svg");
+            image-fit: contain;
+        }
+        // Barres lumineuses de chaque côté du pavé tactile, dans la couleur réelle.
         Path {
             width: 100%;
             height: 100%;
             viewbox-width: 240;
             viewbox-height: 160;
-            commands: Icons.ds-body;
-            fill: Theme.shell;
-            stroke: Theme.shell-line;
-            stroke-width: 1px;
-        }
-        Path {
-            width: 100%;
-            height: 100%;
-            viewbox-width: 240;
-            viewbox-height: 160;
-            commands: Icons.ds-center;
-            fill: Theme.shell-dark;
-        }
-        Path {
-            width: 100%;
-            height: 100%;
-            viewbox-width: 240;
-            viewbox-height: 160;
-            commands: Icons.ds-touchpad;
-            fill: Theme.dark ? #d9dce3 : #f1f2f5;
-            stroke: #00000020;
-            stroke-width: 1px;
+            commands: Icons.ds-light;
+            fill: root.light.with-alpha(root.faded ? 0.5 : 0.45);
+            stroke: root.light.with-alpha(0.35);
+            stroke-width: 2px;
         }
         Path {
             width: 100%;
@@ -140,40 +119,6 @@ export component ControllerArt {
             viewbox-height: 160;
             commands: Icons.ds-light;
             fill: root.light;
-        }
-        Path {
-            width: 100%;
-            height: 100%;
-            viewbox-width: 240;
-            viewbox-height: 160;
-            commands: Icons.ds-dpad + " " + Icons.ds-face;
-            fill: #00000000;
-            stroke: #2a2d35;
-            stroke-width: 1.2px;
-        }
-        Path {
-            width: 100%;
-            height: 100%;
-            viewbox-width: 240;
-            viewbox-height: 160;
-            commands: Icons.ds-sticks-outer;
-            fill: #2b2e36;
-        }
-        Path {
-            width: 100%;
-            height: 100%;
-            viewbox-width: 240;
-            viewbox-height: 160;
-            commands: Icons.ds-sticks-inner;
-            fill: #3a3e48;
-        }
-        Path {
-            width: 100%;
-            height: 100%;
-            viewbox-width: 240;
-            viewbox-height: 160;
-            commands: Icons.ds-small;
-            fill: #8a8f9b;
         }
     }
 }

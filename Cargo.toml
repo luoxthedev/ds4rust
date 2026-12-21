@@ -1,6 +1,6 @@
 [package]
 name = "ds4rust"
-version = "0.2.2"
+version = "1.2.0"
 edition = "2021"
 description = "Manette PS5 (DualSense) sous Windows : manette Xbox 360 ou DS4 virtuelle, profils, gyroscope, en Rust"
 license = "MIT"

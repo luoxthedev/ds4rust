@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320">
+  <!-- Illustration originale d'une manette DualSense (vue de dessus) pour DS4Rust.
+       Les barres lumineuses sont dessinées par l'interface, par-dessus, dans leur couleur. -->
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#f1f2f5"/>
+      <stop offset="1" stop-color="#c9ccd4"/>
+    </linearGradient>
+    <radialGradient id="shellShine" cx="0.5" cy="0.18" r="0.6">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gripShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.45" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1b1e26" stop-opacity="0.3"/>
+    </linearGradient>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#34363c"/>
+      <stop offset="1" stop-color="#121317"/>
+    </linearGradient>
+    <linearGradient id="pad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfbfd"/>
+      <stop offset="1" stop-color="#e2e4ea"/>
+    </linearGradient>
+    <linearGradient id="padShine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="stickWell" cx="0.5" cy="0.45" r="0.55">
+      <stop offset="0.7" stop-color="#0b0c0f"/>
+      <stop offset="1" stop-color="#2a2c31"/>
+    </radialGradient>
+    <radialGradient id="stickCap" cx="0.42" cy="0.36" r="0.7">
+      <stop offset="0" stop-color="#4a4d55"/>
+      <stop offset="0.6" stop-color="#25272c"/>
+      <stop offset="1" stop-color="#121316"/>
+    </radialGradient>
+    <radialGradient id="stickDish" cx="0.5" cy="0.6" r="0.55">
+      <stop offset="0" stop-color="#1c1d21"/>
+      <stop offset="1" stop-color="#34363d"/>
+    </radialGradient>
+    <radialGradient id="faceBtn" cx="0.4" cy="0.32" r="0.75">
+      <stop offset="0" stop-color="#5a5d66"/>
+      <stop offset="0.55" stop-color="#2b2d33"/>
+      <stop offset="1" stop-color="#141519"/>
+    </radialGradient>
+    <linearGradient id="dpadBtn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d4d7de"/>
+    </linearGradient>
+    <linearGradient id="bumper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3d44"/>
+      <stop offset="1" stop-color="#1a1b1f"/>
+    </linearGradient>
+    <radialGradient id="homeBtn" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#55585f"/>
+      <stop offset="1" stop-color="#16171a"/>
+    </radialGradient>
+    <filter id="drop" x="-10%" y="-10%" width="120%" height="130%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="5"/>
+      <feOffset dy="6" result="blur"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.6"/>
+      <feOffset dy="1.5"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.45"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="bodyClip">
+      <path d="M 176 28 L 304 28 C 340 28 364 32 388 42 C 424 56 444 84 456 128 C 472 188 480 248 462 284 C 448 310 410 314 388 292 C 368 272 354 242 338 218 C 326 200 312 194 294 194 L 186 194 C 168 194 154 200 142 218 C 126 242 112 272 92 292 C 70 314 32 310 18 284 C 0 248 8 188 24 128 C 36 84 56 56 92 42 C 116 32 140 28 176 28 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Gâchettes L1 / R1 qui dépassent derrière la coque -->
+  <path d="M 72 52 C 80 30 112 20 146 22 L 150 34 C 120 34 96 42 80 56 Z" fill="url(#bumper)"/>
+  <path d="M 408 52 C 400 30 368 20 334 22 L 330 34 C 360 34 384 42 400 56 Z" fill="url(#bumper)"/>
+
+  <!-- Coque -->
+  <g filter="url(#drop)">
+    <path d="M 176 28 L 304 28 C 340 28 364 32 388 42 C 424 56 444 84 456 128 C 472 188 480 248 462 284 C 448 310 410 314 388 292 C 368 272 354 242 338 218 C 326 200 312 194 294 194 L 186 194 C 168 194 154 200 142 218 C 126 242 112 272 92 292 C 70 314 32 310 18 284 C 0 248 8 188 24 128 C 36 84 56 56 92 42 C 116 32 140 28 176 28 Z"
+          fill="url(#shell)" stroke="#b9bcc5" stroke-width="1.2"/>
+  </g>
+  <g clip-path="url(#bodyClip)">
+    <rect x="0" y="0" width="480" height="320" fill="url(#gripShade)"/>
+    <ellipse cx="240" cy="40" rx="230" ry="70" fill="url(#shellShine)"/>
+    <!-- Arêtes des poignées -->
+    <path d="M 36 132 C 30 180 28 236 44 276" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round"/>
+    <path d="M 444 132 C 450 180 452 236 436 276" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Plaque centrale noire -->
+  <path d="M 128 124 C 128 116 134 112 142 112 L 338 112 C 346 112 352 116 352 124 C 354 156 344 184 320 198 L 160 198 C 136 184 126 156 128 124 Z"
+        fill="url(#plate)"/>
+  <path d="M 134 118 L 346 118" stroke="#ffffff" stroke-opacity="0.08" stroke-width="2"/>
+  <!-- Haut-parleur -->
+  <g fill="#000000" fill-opacity="0.55">
+    <circle cx="232" cy="130" r="1.3"/><circle cx="236" cy="130" r="1.3"/><circle cx="240" cy="130" r="1.3"/><circle cx="244" cy="130" r="1.3"/><circle cx="248" cy="130" r="1.3"/>
+    <circle cx="234" cy="134" r="1.3"/><circle cx="238" cy="134" r="1.3"/><circle cx="242" cy="134" r="1.3"/><circle cx="246" cy="134" r="1.3"/>
+    <circle cx="232" cy="138" r="1.3"/><circle cx="236" cy="138" r="1.3"/><circle cx="240" cy="138" r="1.3"/><circle cx="244" cy="138" r="1.3"/><circle cx="248" cy="138" r="1.3"/>
+  </g>
+
+  <!-- Pavé tactile -->
+  <g filter="url(#soft)">
+    <path d="M 174 34 L 306 34 C 314 34 318 38 318 46 L 314 108 C 314 114 310 118 304 118 L 176 118 C 170 118 166 114 166 108 L 162 46 C 162 38 166 34 174 34 Z"
+          fill="url(#pad)" stroke="#c4c7cf" stroke-width="1"/>
+  </g>
+  <path d="M 176 38 L 304 38 C 310 38 313 41 313 46 L 312 62 C 260 54 214 60 168 74 L 167 46 C 167 41 170 38 176 38 Z" fill="url(#padShine)"/>
+
+  <!-- Boutons Create / Options -->
+  <rect x="139" y="38" width="9" height="22" rx="4.5" transform="rotate(-12 143.5 49)" fill="#1d1e22"/>
+  <rect x="332" y="38" width="9" height="22" rx="4.5" transform="rotate(12 336.5 49)" fill="#1d1e22"/>
+  <rect x="140.5" y="40" width="3" height="8" rx="1.5" transform="rotate(-12 143.5 49)" fill="#ffffff" fill-opacity="0.18"/>
+  <rect x="333.5" y="40" width="3" height="8" rx="1.5" transform="rotate(12 336.5 49)" fill="#ffffff" fill-opacity="0.18"/>
+
+  <!-- Croix directionnelle : quatre touches séparées -->
+  <circle cx="100" cy="108" r="30" fill="#000000" fill-opacity="0.05"/>
+  <g filter="url(#soft)" fill="url(#dpadBtn)" stroke="#b7bac2" stroke-width="0.8">
+    <path d="M 93 81 L 107 81 C 109 81 110 82 110 84 L 110 96 L 100 104 L 90 96 L 90 84 C 90 82 91 81 93 81 Z"/>
+    <path d="M 93 135 L 107 135 C 109 135 110 134 110 132 L 110 120 L 100 112 L 90 120 L 90 132 C 90 134 91 135 93 135 Z"/>
+    <path d="M 73 101 L 73 115 C 73 117 74 118 76 118 L 88 118 L 96 108 L 88 98 L 76 98 C 74 98 73 99 73 101 Z"/>
+    <path d="M 127 101 L 127 115 C 127 117 126 118 124 118 L 112 118 L 104 108 L 112 98 L 124 98 C 126 98 127 99 127 101 Z"/>
+  </g>
+  <g fill="#9a9ea8">
+    <path d="M 100 86 L 104 92 L 96 92 Z"/>
+    <path d="M 100 130 L 104 124 L 96 124 Z"/>
+    <path d="M 78 108 L 84 104 L 84 112 Z"/>
+    <path d="M 122 108 L 116 104 L 116 112 Z"/>
+  </g>
+
+  <!-- Touches d'action -->
+  <circle cx="380" cy="108" r="32" fill="#000000" fill-opacity="0.05"/>
+  <g filter="url(#soft)">
+    <circle cx="380" cy="85" r="10.5" fill="url(#faceBtn)"/>
+    <circle cx="403" cy="108" r="10.5" fill="url(#faceBtn)"/>
+    <circle cx="380" cy="131" r="10.5" fill="url(#faceBtn)"/>
+    <circle cx="357" cy="108" r="10.5" fill="url(#faceBtn)"/>
+  </g>
+  <g fill="none" stroke="#c8ccd6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M 380 79.5 L 385 88 L 375 88 Z"/>
+    <circle cx="403" cy="108" r="4.8"/>
+    <path d="M 376 127 L 384 135 M 384 127 L 376 135"/>
+    <rect x="353" y="104" width="8" height="8"/>
+  </g>
+  <g fill="#ffffff" fill-opacity="0.22">
+    <ellipse cx="377" cy="80" rx="5" ry="2.5"/>
+    <ellipse cx="400" cy="103" rx="5" ry="2.5"/>
+    <ellipse cx="377" cy="126" rx="5" ry="2.5"/>
+    <ellipse cx="354" cy="103" rx="5" ry="2.5"/>
+  </g>
+
+  <!-- Sticks -->
+  <g>
+    <circle cx="186" cy="158" r="27" fill="url(#stickWell)"/>
+    <circle cx="294" cy="158" r="27" fill="url(#stickWell)"/>
+    <g filter="url(#soft)">
+      <circle cx="186" cy="156" r="19" fill="url(#stickCap)"/>
+      <circle cx="294" cy="156" r="19" fill="url(#stickCap)"/>
+    </g>
+    <circle cx="186" cy="156.5" r="13" fill="url(#stickDish)"/>
+    <circle cx="294" cy="156.5" r="13" fill="url(#stickDish)"/>
+    <circle cx="186" cy="156" r="16.5" fill="none" stroke="#000000" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="1.2 1.6"/>
+    <circle cx="294" cy="156" r="16.5" fill="none" stroke="#000000" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="1.2 1.6"/>
+    <path d="M 172 146 A 18 18 0 0 1 196 140" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="2" stroke-linecap="round"/>
+    <path d="M 280 146 A 18 18 0 0 1 304 140" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Bouton central et bouton micro -->
+  <circle cx="240" cy="168" r="8" fill="url(#homeBtn)" stroke="#000000" stroke-opacity="0.5" stroke-width="0.8"/>
+  <ellipse cx="238" cy="165" rx="3.5" ry="2" fill="#ffffff" fill-opacity="0.25"/>
+  <rect x="228" y="183" width="24" height="7" rx="3.5" fill="#1a1b1f" stroke="#000000" stroke-opacity="0.6" stroke-width="0.6"/>
+  <rect x="236" y="185.5" width="8" height="2" rx="1" fill="#6b6e76"/>
+</svg>
