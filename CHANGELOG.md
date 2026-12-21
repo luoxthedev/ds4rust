@@ -3,6 +3,18 @@
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les numéros de
 version suivent [SemVer](https://semver.org/lang/fr/).
 
+## [1.4.0] - 2026-12-21
+
+### Ajouté
+- Mode testeur (page « Entrées en direct ») : la manette n'envoie plus rien aux jeux, ni au
+  clavier ou à la souris ; boutons, sticks, gâchettes, pavé et gyroscope s'affichent seulement
+  dans l'app. Il se coupe tout seul en quittant la page. Affiche aussi l'écart des sticks au
+  centre pour repérer une dérive.
+- Macros : nouvel onglet « Macro » dans chaque profil. Une suite d'appuis (boutons de manette,
+  touches du clavier, souris) avec durée de maintien, pause et étapes simultanées, jouée une fois,
+  en boucle tant qu'on maintient, ou en interrupteur. Le bouton micro la déclenche par défaut, et
+  n'importe quel bouton peut être réglé sur « Macro » dans l'onglet Boutons.
+
 ## [1.3.0] - 2026-12-21
 
 ### Ajouté
@@ -75,6 +87,7 @@ version suivent [SemVer](https://semver.org/lang/fr/).
 - Masquage de la vraie manette avec HidHide.
 - Réduction dans la zone de notification.
 
+[1.4.0]: https://github.com/luoxthedev/ds4rust/releases/tag/v1.4.0
 [1.3.0]: https://github.com/luoxthedev/ds4rust/releases/tag/v1.3.0
 [1.2.0]: https://github.com/luoxthedev/ds4rust/releases/tag/v1.2.0
 [0.2.2]: https://github.com/luoxthedev/ds4rust/releases/tag/v0.2.2

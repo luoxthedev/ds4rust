@@ -210,6 +210,8 @@ pub enum Action {
     Key(u16),
     Mouse(MouseButton),
     Special(Special),
+    /// Joue la macro du profil.
+    Macro,
 }
 
 impl Action {
@@ -221,6 +223,7 @@ impl Action {
             Action::Key(vk) => format!("key:0x{vk:02X}"),
             Action::Mouse(m) => format!("mouse:{}", m.key()),
             Action::Special(s) => format!("special:{}", s.key()),
+            Action::Macro => "macro".into(),
         }
     }
 
@@ -229,6 +232,7 @@ impl Action {
         match text {
             "default" => return Some(Action::Default),
             "disabled" => return Some(Action::Disabled),
+            "macro" => return Some(Action::Macro),
             _ => {}
         }
         let (kind, value) = text.split_once(':')?;
@@ -275,7 +279,9 @@ pub fn default_action(b: Button, output: OutputKind) -> Action {
         Down => PadButton::Down,
         Left => PadButton::Left,
         Right => PadButton::Right,
-        Mute | FnLeft | FnRight | PaddleLeft | PaddleRight => return Action::Disabled,
+        // Le bouton micro ne sert à rien sur PC : il joue la macro du profil.
+        Mute => return Action::Macro,
+        FnLeft | FnRight | PaddleLeft | PaddleRight => return Action::Disabled,
     };
     Action::Pad(pad)
 }
@@ -774,6 +780,95 @@ impl Default for GyroSettings {
     }
 }
 
+/// Comment le bouton de la macro la déclenche.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum MacroMode {
+    /// Un appui la joue une fois.
+    #[default]
+    Once,
+    /// Jouée en boucle tant que le bouton est maintenu.
+    WhileHeld,
+    /// Un appui lance la boucle, un autre l'arrête.
+    Toggle,
+}
+
+impl MacroMode {
+    pub const ALL: [MacroMode; 3] = [MacroMode::Once, MacroMode::WhileHeld, MacroMode::Toggle];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            MacroMode::Once => "once",
+            MacroMode::WhileHeld => "hold",
+            MacroMode::Toggle => "toggle",
+        }
+    }
+}
+
+/// Une étape de macro : une entrée maintenue `hold_ms`, puis une pause de `gap_ms`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MacroStep {
+    /// Bouton de manette, touche ou bouton de souris.
+    pub action: Action,
+    pub hold_ms: u32,
+    pub gap_ms: u32,
+    /// Commence en même temps que l'étape précédente (combinaisons).
+    pub with_previous: bool,
+}
+
+impl MacroStep {
+    pub const MAX_MS: u32 = 10_000;
+
+    #[cfg(test)]
+    pub fn new(action: Action) -> Self {
+        MacroStep { action, hold_ms: 80, gap_ms: 60, with_previous: false }
+    }
+
+    pub fn to_text(self) -> String {
+        format!("{}|{}|{}|{}", self.action.to_text(), self.hold_ms, self.gap_ms, self.with_previous as u8)
+    }
+
+    pub fn from_text(text: &str) -> Option<MacroStep> {
+        let mut it = text.split('|');
+        let action = Action::from_text(it.next()?)?;
+        if !matches!(action, Action::Pad(_) | Action::Key(_) | Action::Mouse(_)) {
+            return None;
+        }
+        let ms = |v: Option<&str>| v.and_then(|v| v.trim().parse::<u32>().ok()).map(|v| v.min(Self::MAX_MS));
+        let hold_ms = ms(it.next())?;
+        let gap_ms = ms(it.next()).unwrap_or(0);
+        let with_previous = it.next().is_some_and(|v| parse_flag(v.trim()));
+        Some(MacroStep { action, hold_ms, gap_ms, with_previous })
+    }
+}
+
+/// La macro d'un profil.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Macro {
+    pub mode: MacroMode,
+    pub steps: Vec<MacroStep>,
+}
+
+impl Macro {
+    pub const MAX_STEPS: usize = 64;
+
+    /// Début et fin (ms) de chaque étape, et durée totale d'un passage.
+    pub fn timeline(&self) -> (Vec<(u32, u32)>, u32) {
+        let mut spans = Vec::with_capacity(self.steps.len());
+        let mut cursor = 0u32;
+        let mut prev_start = 0u32;
+        let mut total = 0u32;
+        for step in &self.steps {
+            let start = if step.with_previous { prev_start } else { cursor };
+            let end = start + step.hold_ms;
+            spans.push((start, end));
+            prev_start = start;
+            cursor = cursor.max(end + step.gap_ms);
+            total = total.max(cursor);
+        }
+        (spans, total)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Profile {
     pub output: OutputKind,
@@ -786,6 +881,7 @@ pub struct Profile {
     pub rumble: RumbleSettings,
     pub touch: TouchSettings,
     pub gyro: GyroSettings,
+    pub macro_seq: Macro,
 }
 
 impl Default for Profile {
@@ -803,6 +899,7 @@ impl Default for Profile {
             rumble: RumbleSettings::default(),
             touch: TouchSettings::default(),
             gyro: GyroSettings::default(),
+            macro_seq: Macro::default(),
         }
     }
 }
@@ -911,6 +1008,10 @@ impl Profile {
         put("gyro.deadzone", num(g.deadzone));
         put("gyro.stick_range", num(g.stick_range));
         put("gyro.stick_anti_deadzone", num(g.stick_anti_deadzone));
+        put("macro.mode", self.macro_seq.mode.key().into());
+        for step in &self.macro_seq.steps {
+            put("macro.step", step.to_text());
+        }
         out
     }
 
@@ -944,6 +1045,15 @@ impl Profile {
                     self.bindings[b.index()].action = a;
                 }
             }
+            "macro" => match field {
+                "mode" => set_enum(&mut self.macro_seq.mode, &MacroMode::ALL, value, MacroMode::key),
+                "step" if self.macro_seq.steps.len() < Macro::MAX_STEPS => {
+                    if let Some(step) = MacroStep::from_text(value) {
+                        self.macro_seq.steps.push(step);
+                    }
+                }
+                _ => {}
+            },
             "turbo" => {
                 if let Some(b) = Button::from_key(field) {
                     self.bindings[b.index()].turbo = parse_flag(value);
@@ -1245,7 +1355,40 @@ mod tests {
         p.gyro.trigger = GyroTrigger::Touch;
         p.gyro.activation = GyroActivation::Toggle;
         p.gyro.axis = GyroAxis::Roll;
+        p.macro_seq.mode = MacroMode::Toggle;
+        p.macro_seq.steps.push(MacroStep::new(Action::Pad(PadButton::Down)));
+        p.macro_seq.steps.push(MacroStep { action: Action::Key(0x41), hold_ms: 120, gap_ms: 0, with_previous: true });
+        p.macro_seq.steps.push(MacroStep::new(Action::Mouse(MouseButton::Left)));
         assert_eq!(Profile::from_text(&p.to_text()), p);
+    }
+
+    #[test]
+    fn macro_steps() {
+        assert_eq!(
+            MacroStep::from_text("pad:a|100|50|0"),
+            Some(MacroStep::new(Action::Pad(PadButton::A))).map(|mut s| {
+                s.hold_ms = 100;
+                s.gap_ms = 50;
+                s
+            })
+        );
+        // Seules les entrées simples sont acceptées, et les durées sont bornées.
+        assert_eq!(MacroStep::from_text("special:toggle_gyro|100|0|0"), None);
+        assert_eq!(MacroStep::from_text("macro|100|0|0"), None);
+        assert_eq!(MacroStep::from_text("pad:a|999999|0|0").map(|s| s.hold_ms), Some(MacroStep::MAX_MS));
+        assert_eq!(MacroStep::from_text("pad:a"), None);
+
+        let step = |hold, gap, with_previous| MacroStep {
+            action: Action::Pad(PadButton::A),
+            hold_ms: hold,
+            gap_ms: gap,
+            with_previous,
+        };
+        let m =
+            Macro { mode: MacroMode::Once, steps: vec![step(100, 50, false), step(80, 0, true), step(40, 10, false)] };
+        // La deuxième étape démarre avec la première ; la troisième après la plus longue des deux.
+        assert_eq!(m.timeline(), (vec![(0, 100), (0, 80), (150, 190)], 200));
+        assert_eq!(Macro::default().timeline(), (vec![], 0));
     }
 
     #[test]
@@ -1266,7 +1409,7 @@ mod tests {
         let mut p = Profile::default();
         assert_eq!(p.resolved_action(Button::Cross), Action::Pad(PadButton::A));
         assert_eq!(p.resolved_action(Button::Touchpad), Action::Pad(PadButton::Back));
-        assert_eq!(p.resolved_action(Button::Mute), Action::Disabled);
+        assert_eq!(p.resolved_action(Button::Mute), Action::Macro);
         p.output = OutputKind::DualShock4;
         assert_eq!(p.resolved_action(Button::Touchpad), Action::Pad(PadButton::Touchpad));
     }
@@ -1280,6 +1423,7 @@ mod tests {
             Action::Key(0xA5),
             Action::Mouse(MouseButton::Forward),
             Action::Special(Special::ToggleGyro),
+            Action::Macro,
         ] {
             assert_eq!(Action::from_text(&a.to_text()), Some(a));
         }

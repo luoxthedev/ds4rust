@@ -28,8 +28,8 @@ use crate::engine::{self, BusStatus, Cmd, DsuStatus, EngineHandle, Event, PadSta
 use crate::hidhide::HideState;
 use crate::profile::{
     default_action, Action, Binding, Curve, EffectKind, GyroActivation, GyroAxis, GyroMode, GyroTrigger, LightMode,
-    LightPreset, MouseButton, MuteLed, OutputKind, PadButton, PlayerLeds, Profile, Special, StickOutput, StickSettings,
-    TouchMode, TriggerSettings,
+    LightPreset, Macro, MacroMode, MacroStep, MouseButton, MuteLed, OutputKind, PadButton, PlayerLeds, Profile,
+    Special, StickOutput, StickSettings, TouchMode, TriggerSettings,
 };
 use crate::update::{self, Status as UpdateStatus};
 use crate::{dualsense, keys, log, mapping, tray, util};
@@ -209,6 +209,7 @@ struct Models {
     log: Rc<VecModel<LogLine>>,
     pressed: Rc<VecModel<bool>>,
     presets: Rc<VecModel<PresetRow>>,
+    macro_steps: Rc<VecModel<MacroRow>>,
 }
 
 struct Gui {
@@ -227,6 +228,7 @@ struct Gui {
     /// Dernières valeurs vues dans l'éditeur (pour détecter les changements).
     edit_data: ProfileData,
     edit_rows: Vec<BindingRow>,
+    edit_macro: Vec<MacroRow>,
     save_at: Option<Instant>,
     prefs_at: Option<Instant>,
     message_until: Option<Instant>,
@@ -255,6 +257,7 @@ impl Gui {
                 log: Rc::new(VecModel::default()),
                 pressed: Rc::new(VecModel::from(vec![false; BUTTON_COUNT])),
                 presets: Rc::new(VecModel::default()),
+                macro_steps: Rc::new(VecModel::default()),
             },
             window: None,
             timer: Timer::default(),
@@ -264,6 +267,7 @@ impl Gui {
             edit_name: DEFAULT_PROFILE.to_string(),
             edit_data: to_data(&edit_profile),
             edit_rows: binding_rows(&edit_profile),
+            edit_macro: macro_rows(&edit_profile.macro_seq),
             edit_profile,
             save_at: None,
             prefs_at: None,
@@ -429,6 +433,19 @@ impl Gui {
             with(|g| g.for_profile_slots(Cmd::TestRumble, "tester les vibrations"));
         });
         ed.set_presets(ModelRc::from(self.m.presets.clone()));
+        ed.set_macro_steps(ModelRc::from(self.m.macro_steps.clone()));
+        ed.on_add_macro_step(|| {
+            with(|g| g.add_macro_step());
+        });
+        ed.on_remove_macro_step(|index| {
+            with(|g| g.remove_macro_step(index));
+        });
+        ed.on_clear_macro(|| {
+            with(|g| g.clear_macro());
+        });
+        w.global::<Live>().on_set_tester(|on| {
+            with(|g| g.set_tester(on));
+        });
         ed.on_apply_preset(|index| {
             with(|g| g.apply_preset(index));
         });
@@ -507,6 +524,8 @@ impl Gui {
         ed.set_message("".into());
         set_curves(&ed, &self.edit_profile);
         self.m.bindings.set_vec(self.edit_rows.clone());
+        self.m.macro_steps.set_vec(self.edit_macro.clone());
+        self.update_macro_info();
         self.update_used_by_in(w);
     }
 
@@ -713,11 +732,22 @@ impl Gui {
             live.set_title(format!("Manette {} · entrées en direct", slot + 1).into());
             live.set_edge(edge);
             live.set_d(LiveData::default());
+            live.set_tester(false);
             w.global::<App>().set_live_slot(slot as i32);
         }
         self.live_timer.start(TimerMode::Repeated, LIVE_PERIOD, || {
             with(|g| g.poll_live());
         });
+    }
+
+    fn set_tester(&mut self, on: bool) {
+        if self.live_slot.is_none() {
+            return;
+        }
+        self.shared.set_tester(on);
+        if let Some(w) = &self.window {
+            w.global::<Live>().set_tester(on);
+        }
     }
 
     fn close_live(&mut self) {
@@ -765,9 +795,12 @@ impl Gui {
         self.edit_name = self.profiles.iter().find(|p| same_name(p, name)).cloned().unwrap_or_else(|| name.to_string());
         self.edit_data = to_data(&profile);
         self.edit_rows = binding_rows(&profile);
+        self.edit_macro = macro_rows(&profile.macro_seq);
         self.edit_profile = profile;
         self.save_at = None;
         self.m.bindings.set_vec(self.edit_rows.clone());
+        self.m.macro_steps.set_vec(self.edit_macro.clone());
+        self.update_macro_info();
         if let Some(w) = self.window.as_ref().map(|w| w.clone_strong()) {
             let ed = w.global::<Ed>();
             ed.set_selected(self.profile_index(&self.edit_name));
@@ -800,8 +833,30 @@ impl Gui {
         let ed = w.global::<Ed>();
         let data = ed.get_p();
         let rows: Vec<BindingRow> = self.m.bindings.iter().collect();
-        if data == self.edit_data && rows == self.edit_rows {
+        let macro_now: Vec<MacroRow> = self.m.macro_steps.iter().collect();
+        if data == self.edit_data && rows == self.edit_rows && macro_now == self.edit_macro {
             return;
+        }
+        let mut macro_fixed = macro_now.clone();
+        for (i, row) in macro_fixed.iter_mut().enumerate() {
+            if self.edit_macro.get(i).is_some_and(|old| old.kind != row.kind) {
+                row.value = 0;
+            }
+            let count = choice_count(row.kind + 2) as i32;
+            if row.value < 0 || row.value >= count {
+                row.value = 0;
+            }
+            row.kind = row.kind.clamp(0, 2);
+            row.hold = row.hold.clamp(10, MacroStep::MAX_MS as i32);
+            row.gap = row.gap.clamp(0, MacroStep::MAX_MS as i32);
+            if i == 0 {
+                row.together = false;
+            }
+        }
+        for (i, (before, after)) in macro_now.iter().zip(&macro_fixed).enumerate() {
+            if before != after {
+                self.m.macro_steps.set_row_data(i, after.clone());
+            }
         }
         let output = OUTPUTS.get(data.output.max(0) as usize).copied().unwrap_or_default();
         let mut fixed = rows.clone();
@@ -831,14 +886,17 @@ impl Gui {
                 self.m.bindings.set_row_data(i, after.clone());
             }
         }
-        let profile = from_data(&data, &fixed, &self.edit_profile);
+        let mut profile = from_data(&data, &fixed, &self.edit_profile);
+        profile.macro_seq.steps = macro_fixed.iter().map(macro_step).collect();
         self.edit_data = data;
         self.edit_rows = fixed;
+        self.edit_macro = macro_fixed;
         if profile != self.edit_profile {
             set_curves(&ed, &profile);
             self.edit_profile = profile.clone();
             self.send(Cmd::ProfileEdited { name: self.edit_name.clone(), profile: Box::new(profile) });
             self.save_at = Some(Instant::now() + SAVE_DELAY);
+            self.update_macro_info();
         }
     }
 
@@ -853,6 +911,46 @@ impl Gui {
                 self.flash(&format!("Impossible d'enregistrer : {e}"));
             }
         }
+    }
+
+    // ----- Macro -----------------------------------------------------------------------
+
+    fn add_macro_step(&mut self) {
+        if self.m.macro_steps.row_count() >= Macro::MAX_STEPS {
+            return;
+        }
+        // Une nouvelle étape reprend l'entrée de la précédente, c'est souvent la même.
+        let row = self.m.macro_steps.iter().last().map_or(
+            MacroRow { kind: 0, value: 0, hold: 80, gap: 60, together: false },
+            |last| MacroRow { together: false, ..last },
+        );
+        self.m.macro_steps.push(row);
+        self.poll_editor();
+    }
+
+    fn remove_macro_step(&mut self, index: i32) {
+        if index >= 0 && (index as usize) < self.m.macro_steps.row_count() {
+            self.m.macro_steps.remove(index as usize);
+            self.poll_editor();
+        }
+    }
+
+    fn clear_macro(&mut self) {
+        self.m.macro_steps.set_vec(Vec::new());
+        self.poll_editor();
+    }
+
+    fn update_macro_info(&self) {
+        let Some(w) = &self.window else { return };
+        let m = &self.edit_profile.macro_seq;
+        let text = match m.steps.len() {
+            0 => String::new(),
+            n => {
+                let (_, total) = m.timeline();
+                format!("{n} étape{} · {} ms par passage", if n > 1 { "s" } else { "" }, total)
+            }
+        };
+        w.global::<Ed>().set_macro_info(text.into());
     }
 
     fn flash(&mut self, text: &str) {
@@ -1003,8 +1101,11 @@ impl Gui {
         let profile = Profile::default();
         self.edit_data = to_data(&profile);
         self.edit_rows = binding_rows(&profile);
+        self.edit_macro = macro_rows(&profile.macro_seq);
         self.edit_profile = profile.clone();
         self.m.bindings.set_vec(self.edit_rows.clone());
+        self.m.macro_steps.set_vec(self.edit_macro.clone());
+        self.update_macro_info();
         if let Some(w) = &self.window {
             let ed = w.global::<Ed>();
             ed.set_p(self.edit_data.clone());
@@ -1435,6 +1536,7 @@ fn action_text(a: Action) -> String {
         Action::Key(vk) => format!("Touche {}", key_label(vk)),
         Action::Mouse(m) => m.label().into(),
         Action::Special(s) => s.label().into(),
+        Action::Macro => "Joue la macro du profil (onglet Macro)".into(),
     }
 }
 
@@ -1450,6 +1552,7 @@ fn binding_rows(p: &Profile) -> Vec<BindingRow> {
                 Action::Key(vk) => (3, key_index(vk)),
                 Action::Mouse(m) => (4, position(&MouseButton::ALL, m)),
                 Action::Special(s) => (5, position(&Special::ALL, s)),
+                Action::Macro => (6, 0),
             };
             BindingRow {
                 button: b.label().into(),
@@ -1544,6 +1647,7 @@ fn to_data(p: &Profile) -> ProfileData {
         gyro_deadzone: g.deadzone,
         gyro_stick_range: g.stick_range,
         gyro_anti: g.stick_anti_deadzone * 100.0,
+        macro_mode: position(&MacroMode::ALL, p.macro_seq.mode),
     }
 }
 
@@ -1592,6 +1696,7 @@ fn from_data(d: &ProfileData, rows: &[BindingRow], base: &Profile) -> Profile {
             3 => Action::Key(key_vk(row.value)),
             4 => Action::Mouse(MouseButton::ALL[index(row.value, MouseButton::ALL.len())]),
             5 => Action::Special(Special::ALL[index(row.value, Special::ALL.len())]),
+            6 => Action::Macro,
             _ => Action::Default,
         };
         p.bindings[i] = Binding { action, turbo: row.turbo && row.kind != 1 };
@@ -1640,7 +1745,37 @@ fn from_data(d: &ProfileData, rows: &[BindingRow], base: &Profile) -> Profile {
     g.deadzone = ((d.gyro_deadzone * 10.0).round() / 10.0).clamp(0.0, 10.0);
     g.stick_range = d.gyro_stick_range.round().clamp(20.0, 720.0);
     g.stick_anti_deadzone = pct(d.gyro_anti, 0.0, 0.5);
+    p.macro_seq.mode = MacroMode::ALL[index(d.macro_mode, MacroMode::ALL.len())];
     p
+}
+
+fn macro_rows(m: &Macro) -> Vec<MacroRow> {
+    m.steps
+        .iter()
+        .map(|s| {
+            let (kind, value) = match s.action {
+                Action::Key(vk) => (1, key_index(vk)),
+                Action::Mouse(b) => (2, position(&MouseButton::ALL, b)),
+                Action::Pad(p) => (0, position(&PadButton::ALL, p)),
+                _ => (0, 0),
+            };
+            MacroRow { kind, value, hold: s.hold_ms as i32, gap: s.gap_ms as i32, together: s.with_previous }
+        })
+        .collect()
+}
+
+fn macro_step(r: &MacroRow) -> MacroStep {
+    let action = match r.kind {
+        1 => Action::Key(key_vk(r.value)),
+        2 => Action::Mouse(MouseButton::ALL[index(r.value, MouseButton::ALL.len())]),
+        _ => Action::Pad(PadButton::ALL[index(r.value, PadButton::ALL.len())]),
+    };
+    MacroStep {
+        action,
+        hold_ms: r.hold.clamp(10, MacroStep::MAX_MS as i32) as u32,
+        gap_ms: r.gap.clamp(0, MacroStep::MAX_MS as i32) as u32,
+        with_previous: r.together,
+    }
 }
 
 fn set_curves(ed: &Ed, p: &Profile) {

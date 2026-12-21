@@ -1,6 +1,6 @@
 // Page « Manettes » et page de test des entrées en direct.
 
-import { ComboBox, ScrollView } from "std-widgets.slint";
+import { ComboBox, ScrollView, Switch } from "std-widgets.slint";
 import { Theme, Icons, Icon, Card, PageHeader, ActionButton, Chip, BatteryGauge, Banner, ControllerArt, SectionTitle } from "theme.slint";
 import { App, Live, SlotData } from "data.slint";
 
@@ -446,6 +446,55 @@ export component LivePage {
                 }
             }
         }
+        // Mode testeur : rien n'est envoyé aux jeux tant qu'il est actif.
+        Rectangle {
+            border-radius: 8px;
+            background: Live.tester ? Theme.warn.with-alpha(Theme.dark ? 0.12 : 0.09) : Theme.card-bg;
+            border-width: 1px;
+            border-color: Live.tester ? Theme.warn.with-alpha(0.4) : Theme.card-border;
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+                spacing: 14px;
+                VerticalLayout {
+                    alignment: center;
+                    Icon {
+                        d: Live.tester ? Icons.alert : Icons.target;
+                        size: 20px;
+                        color: Live.tester ? Theme.warn : Theme.text-muted;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: Live.tester ? "Mode testeur actif : les jeux ne reçoivent plus rien de cette manette" : "Mode testeur";
+                        font-size: 13px;
+                        font-weight: Live.tester ? 600 : 400;
+                        color: Theme.text;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: Live.tester ? "Teste librement tes boutons, sticks et gâchettes : ça s'affiche ici seulement. Il se coupe quand tu quittes cette page." : "Teste ta manette ici sans que les jeux (ni le clavier ou la souris) ne réagissent.";
+                        font-size: 12px;
+                        color: Theme.text-muted;
+                        wrap: word-wrap;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Switch {
+                        checked: Live.tester;
+                        toggled => {
+                            Live.set-tester(self.checked);
+                        }
+                    }
+                }
+            }
+        }
         ScrollView {
             vertical-stretch: 1;
             VerticalLayout {
@@ -490,7 +539,14 @@ export component LivePage {
                             }
                         }
                         Text {
-                            text: "Point plein : position réelle. Anneau : ce que reçoit le jeu (après zone morte et courbe).";
+                            text: "Écart au centre : stick gauche \{round(sqrt(Live.d.lx * Live.d.lx + Live.d.ly * Live.d.ly) * 100)} %, stick droit \{round(sqrt(Live.d.rx * Live.d.rx + Live.d.ry * Live.d.ry) * 100)} %. Stick lâché, plus de 5 % = dérive (augmente la zone morte).";
+                            font-size: 12px;
+                            color: Theme.text-muted;
+                            horizontal-alignment: center;
+                            wrap: word-wrap;
+                        }
+                        Text {
+                            text: Live.tester ? "Point plein : position réelle. Anneau : ce que recevrait le jeu (après zone morte et courbe)." : "Point plein : position réelle. Anneau : ce que reçoit le jeu (après zone morte et courbe).";
                             font-size: 12px;
                             color: Theme.text-faint;
                             horizontal-alignment: center;

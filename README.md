@@ -21,14 +21,19 @@ Prends `ds4rust.exe` dans la [dernière release](https://github.com/luoxthedev/d
 - **Manettes** : jusqu'à 4 DualSense en USB ou Bluetooth, détectées dès qu'on les branche ou les
   allume. Pour chacune : batterie, latence, manette virtuelle, profil, test des vibrations,
   recalibrage du gyroscope, déconnexion Bluetooth, et une page « entrées en direct » (sticks,
-  gâchettes, boutons, pavé tactile, gyroscope, sortie envoyée au jeu).
+  gâchettes, boutons, pavé tactile, gyroscope, sortie envoyée au jeu, écart des sticks au centre)
+  avec un **mode testeur** : tant qu'il est actif, les jeux ne reçoivent rien de la manette.
 - **Manette virtuelle** (ViGEmBus) : Xbox 360, DualShock 4 (le gyroscope et le pavé tactile sont
   transmis au jeu) ou aucune (clavier et souris seulement). Les vibrations du jeu reviennent à la
   DualSense, avec une puissance réglable.
 - **Profils** (un fichier `.ini` par profil, import / export) :
   - chaque bouton (croix, pavé tactile, Mute, palettes de la Edge compris) vers un bouton de
     manette, une touche du clavier, un bouton ou la molette de la souris, une action spéciale
-    (profil suivant / précédent, déconnecter, gyroscope ou pavé tactile on / off), avec turbo ;
+    (profil suivant / précédent, déconnecter, gyroscope ou pavé tactile on / off) ou la macro,
+    avec turbo ;
+  - **macro** (onglet Macro, sur le bouton micro par défaut) : suite d'appuis de boutons de
+    manette, de touches ou de la souris, avec maintien, pause et étapes simultanées ; jouée une
+    fois, en boucle tant qu'on maintient, ou en interrupteur ;
   - sticks : zone morte, anti zone morte, zone max, sensibilité, 6 courbes, inversion, sortie vers
     l'autre stick, la souris, les touches ou la croix ;
   - gâchettes : mêmes réglages, plus les gâchettes adaptatives (résistance, clic d'arme, vibration) ;

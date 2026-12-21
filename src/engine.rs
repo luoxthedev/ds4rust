@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 use std::ffi::CString;
-use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::JoinHandle;
@@ -117,6 +117,8 @@ pub struct Shared {
     live_version: AtomicU64,
     /// Emplacement observé par la page de test (+1), 0 = aucun.
     watch: AtomicUsize,
+    /// Mode testeur : la manette observée n'envoie plus rien aux jeux.
+    tester: AtomicBool,
     /// Rapports reçus par seconde, par emplacement.
     rates: [AtomicU32; MAX_SLOTS],
     notifier: OnceLock<Box<dyn Fn() + Send + Sync>>,
@@ -131,6 +133,7 @@ impl Shared {
             live: Mutex::new(None),
             live_version: AtomicU64::new(0),
             watch: AtomicUsize::new(0),
+            tester: AtomicBool::new(false),
             rates: Default::default(),
             notifier: OnceLock::new(),
         })
@@ -188,6 +191,8 @@ impl Shared {
 
     /// L'interface observe cet emplacement (ou plus aucun).
     pub fn watch(&self, slot: Option<usize>) {
+        // Changer de manette observée (ou fermer la page) coupe toujours le mode testeur.
+        self.set_tester(false);
         self.watch.store(slot.map_or(0, |s| s + 1), Ordering::Release);
         if slot.is_none() {
             if let Ok(mut l) = self.live.lock() {
@@ -198,6 +203,17 @@ impl Shared {
 
     pub fn watching(&self, slot: usize) -> bool {
         self.watch.load(Ordering::Acquire) == slot + 1
+    }
+
+    pub fn set_tester(&self, on: bool) {
+        if self.tester.swap(on, Ordering::AcqRel) != on {
+            log_info!("Mode testeur {}", if on { "activé : les jeux ne reçoivent plus rien" } else { "désactivé" });
+        }
+    }
+
+    /// Cette manette est-elle en mode testeur (observée, entrées non transmises) ?
+    pub fn testing(&self, slot: usize) -> bool {
+        self.tester.load(Ordering::Acquire) && self.watching(slot)
     }
 
     pub fn set_live(&self, live: Live) {

@@ -22,11 +22,20 @@ export struct SlotData {
 
 export struct BindingRow {
     button: string,
-    // 0 par défaut, 1 désactivé, 2 bouton de manette, 3 touche, 4 souris, 5 action spéciale
+    // 0 par défaut, 1 désactivé, 2 bouton de manette, 3 touche, 4 souris, 5 action spéciale, 6 macro
     kind: int,
     value: int,
     turbo: bool,
     default-text: string,
+}
+
+// Étape de macro : 0 bouton de manette, 1 touche, 2 souris.
+export struct MacroRow {
+    kind: int,
+    value: int,
+    hold: int,
+    gap: int,
+    together: bool,
 }
 
 export struct StickData {
@@ -109,6 +118,7 @@ export struct ProfileData {
     gyro-deadzone: float,
     gyro-stick-range: float,
     gyro-anti: float,
+    macro-mode: int,
 }
 
 export struct LiveData {
@@ -156,7 +166,9 @@ export struct RuleRow {
 // Listes de choix (l'ordre correspond aux énumérations Rust).
 export global Lists {
     in-out property <[string]> outputs: ["Manette Xbox 360", "Manette DualShock 4 (gyroscope, pavé tactile)", "Aucune (clavier et souris seulement)"];
-    in-out property <[string]> action-kinds: ["Par défaut", "Désactivé", "Bouton de manette", "Touche du clavier", "Souris", "Action spéciale"];
+    in-out property <[string]> action-kinds: ["Par défaut", "Désactivé", "Bouton de manette", "Touche du clavier", "Souris", "Action spéciale", "Macro"];
+    in-out property <[string]> macro-kinds: ["Bouton de manette", "Touche du clavier", "Souris"];
+    in-out property <[string]> macro-modes: ["Un appui : jouée une fois", "Maintenu : en boucle tant que tu appuies", "Interrupteur : un appui lance, un autre arrête"];
     in-out property <[string]> pad-buttons: ["A", "B", "X", "Y"];
     in-out property <[string]> keys: ["A", "B", "C"];
     in-out property <[string]> mouse: ["Clic gauche", "Clic droit"];
@@ -206,6 +218,9 @@ export global Live {
     in-out property <[string]> labels: ["Croix", "Rond", "Carré", "Triangle", "L1", "R1", "L2", "R2", "Create", "Options", "L3", "R3", "PS", "Pavé", "Micro", "Haut", "Bas", "Gauche", "Droite", "Fn G", "Fn D", "Palette G", "Palette D"];
     in-out property <string> title;
     in-out property <bool> edge;
+    // Mode testeur : la manette n'envoie plus rien aux jeux.
+    in-out property <bool> tester;
+    callback set-tester(bool);
 }
 
 export global Ed {
@@ -223,6 +238,8 @@ export global Ed {
     in-out property <string> message;
     in-out property <bool> is-default: true;
     in-out property <[PresetRow]> presets;
+    in-out property <[MacroRow]> macro-steps;
+    in-out property <string> macro-info;
     callback select(int);
     callback create();
     callback duplicate();
@@ -236,6 +253,9 @@ export global Ed {
     callback apply-preset(int);
     callback save-preset(string);
     callback delete-preset(int);
+    callback add-macro-step();
+    callback remove-macro-step(int);
+    callback clear-macro();
 }
 
 export global Auto {

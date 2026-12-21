@@ -96,6 +96,15 @@ export component Preview inherits MainWindow {
             { time: "18:41:56", level: 0, text: "DS4Rust 0.2.0 démarré" },
         ];
         Live.title = "Manette 1 · entrées en direct";
+        Live.tester = true;
+        Ed.p.macro-mode = 1;
+        Ed.macro-info = "4 étapes · 520 ms par passage";
+        Ed.macro-steps = [
+            { kind: 0, value: 13, hold: 80, gap: 40, together: false },
+            { kind: 0, value: 2, hold: 120, gap: 60, together: true },
+            { kind: 1, value: 4, hold: 60, gap: 100, together: false },
+            { kind: 2, value: 0, hold: 50, gap: 50, together: false },
+        ];
         Live.d = { lx: 0.4, ly: -0.2, rx: -0.7, ry: 0.5, out-lx: 0.37, out-ly: -0.17, out-rx: -0.72, out-ry: 0.52, l2: 0.3, r2: 0.85, out-l2: 0.3, out-r2: 0.9, t1: true, t1x: 0.3, t1y: 0.4, gyro-x: 12, gyro-y: -40, gyro-z: 3, accel-x: 0.02, accel-y: 0.98, accel-z: -0.1, gyro-active: true, has-motion: true, rate: 250 };
         Live.pressed = [true, false, false, true, false, true];
     }

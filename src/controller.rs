@@ -412,7 +412,8 @@ impl Controller {
         }
     }
 
-    fn submit(&mut self, frame: &Frame, report: &Report) {
+    /// Envoie `frame` à la manette virtuelle (`testing` : gyroscope et pavé tactile neutres).
+    fn submit(&mut self, frame: &Frame, report: &Report, testing: bool) {
         let Some(kind) = self.target.as_ref().map(Target::kind) else { return };
         let result = match kind {
             TargetKind::Xbox360 => {
@@ -426,8 +427,8 @@ impl Controller {
             TargetKind::DualShock4 => {
                 let battery = report.battery.or(self.battery);
                 let extras = Ds4Extras {
-                    touch: report.input.touch,
-                    motion: report.input.motion,
+                    touch: if testing { Default::default() } else { report.input.touch },
+                    motion: if testing { None } else { report.input.motion },
                     battery_percent: battery.map_or(100, |b| b.percent),
                     cable: self.link == Link::Usb || battery.is_some_and(|b| b.power != Power::Discharging),
                     counter: self.ds4_counter,
@@ -510,9 +511,12 @@ impl Controller {
         }
 
         let frame = self.processor.process(&report.input, &self.profile, &self.cal, now);
-        self.submit(&frame, report);
-        self.input_sim.apply(&frame);
-        for special in &frame.specials {
+        // Mode testeur : le jeu voit une manette au repos, rien n'est tapé au clavier.
+        let testing = self.shared.testing(self.slot);
+        let sent = if testing { Frame::default() } else { frame.clone() };
+        self.submit(&sent, report, testing);
+        self.input_sim.apply(&sent);
+        for special in &sent.specials {
             match special {
                 Special::NextProfile | Special::PrevProfile => {
                     let _ = self.engine.send(Cmd::Special { slot: self.slot, special: *special });
@@ -530,7 +534,9 @@ impl Controller {
         self.check_idle();
         self.check_player();
         self.update_output();
-        self.publish_dsu(report);
+        if !testing {
+            self.publish_dsu(report);
+        }
         self.publish_live(report, &frame);
     }
 

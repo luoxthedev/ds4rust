@@ -1,6 +1,6 @@
 // Page « Profils » : choix du profil et éditeur complet.
 
-import { ComboBox, ScrollView, CheckBox, LineEdit, Slider } from "std-widgets.slint";
+import { ComboBox, ScrollView, CheckBox, LineEdit, Slider, SpinBox } from "std-widgets.slint";
 import { Theme, Icons, Icon, Card, PageHeader, SectionTitle, ActionButton, SettingRow, SwitchRow, ComboRow, SliderRow, Swatch, Pills, ControllerArt } from "theme.slint";
 import { App, Lists, Ed, StickData, TriggerData, PresetRow } from "data.slint";
 
@@ -505,7 +505,7 @@ component ButtonsTab {
                             ComboBox {
                                 y: (parent.height - self.height) / 2;
                                 width: parent.width;
-                                visible: r.kind >= 2;
+                                visible: r.kind >= 2 && r.kind <= 5;
                                 model: r.kind == 2 ? Lists.pad-buttons : r.kind == 3 ? Lists.keys : r.kind == 4 ? Lists.mouse : Lists.specials;
                                 current-index <=> r.value;
                             }
@@ -513,8 +513,8 @@ component ButtonsTab {
                                 x: 4px;
                                 width: parent.width - 4px;
                                 height: parent.height;
-                                visible: r.kind < 2;
-                                text: r.kind == 0 ? r.default-text : "Ne fait rien";
+                                visible: r.kind < 2 || r.kind == 6;
+                                text: r.kind == 0 ? r.default-text : r.kind == 6 ? "Joue la macro du profil (onglet Macro)" : "Ne fait rien";
                                 font-size: 13px;
                                 color: Theme.text-faint;
                                 vertical-alignment: center;
@@ -788,6 +788,192 @@ component LightTab {
             title: "Voyant du micro";
             model: Lists.mute-leds;
             current-index <=> Ed.p.mute-led;
+        }
+    }
+}
+
+component MacroHeader inherits Text {
+    font-size: 11px;
+    color: Theme.text-faint;
+    vertical-alignment: center;
+}
+
+component MacroTab {
+    VerticalLayout {
+        spacing: 8px;
+        Text {
+            text: "Le bouton micro joue cette suite d'appuis (comme tout bouton réglé sur « Macro » dans l'onglet Boutons). Les jeux la voient comme si tu appuyais toi-même.";
+            font-size: 12px;
+            color: Theme.text-muted;
+            wrap: word-wrap;
+        }
+        ComboRow {
+            title: "Déclenchement";
+            icon: Icons.bolt;
+            combo-width: 320px;
+            model: Lists.macro-modes;
+            current-index <=> Ed.p.macro-mode;
+        }
+        Card {
+            VerticalLayout {
+                padding-top: 6px;
+                padding-bottom: 6px;
+                HorizontalLayout {
+                    height: 30px;
+                    padding-left: 16px;
+                    padding-right: 10px;
+                    spacing: 10px;
+                    MacroHeader {
+                        width: 26px;
+                        text: "";
+                    }
+                    MacroHeader {
+                        width: 150px;
+                        text: "Type";
+                    }
+                    MacroHeader {
+                        horizontal-stretch: 1;
+                        min-width: 120px;
+                        text: "Entrée";
+                    }
+                    MacroHeader {
+                        width: 110px;
+                        text: "Maintien (ms)";
+                    }
+                    MacroHeader {
+                        width: 110px;
+                        text: "Pause après (ms)";
+                    }
+                    MacroHeader {
+                        width: 72px;
+                        text: "Avec la préc.";
+                        horizontal-alignment: center;
+                    }
+                    Rectangle {
+                        width: 34px;
+                    }
+                }
+                if Ed.macro-steps.length == 0: Text {
+                    height: 48px;
+                    text: "Aucune étape pour l'instant : ajoute la première ci-dessous.";
+                    font-size: 13px;
+                    color: Theme.text-faint;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                for r[i] in Ed.macro-steps: Rectangle {
+                    height: 50px;
+                    Rectangle {
+                        x: 16px;
+                        y: 0;
+                        width: parent.width - 32px;
+                        height: 1px;
+                        background: Theme.card-border;
+                    }
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 10px;
+                        spacing: 10px;
+                        Text {
+                            width: 26px;
+                            text: "\{i + 1}.";
+                            font-size: 13px;
+                            color: Theme.text-muted;
+                            vertical-alignment: center;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            ComboBox {
+                                width: 150px;
+                                model: Lists.macro-kinds;
+                                current-index <=> r.kind;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            min-width: 120px;
+                            ComboBox {
+                                model: r.kind == 0 ? Lists.pad-buttons : r.kind == 1 ? Lists.keys : Lists.mouse;
+                                current-index <=> r.value;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            SpinBox {
+                                width: 110px;
+                                minimum: 10;
+                                maximum: 10000;
+                                step-size: 10;
+                                value <=> r.hold;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            SpinBox {
+                                width: 110px;
+                                minimum: 0;
+                                maximum: 10000;
+                                step-size: 10;
+                                value <=> r.gap;
+                            }
+                        }
+                        HorizontalLayout {
+                            width: 72px;
+                            alignment: center;
+                            CheckBox {
+                                enabled: i > 0;
+                                checked <=> r.together;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            ActionButton {
+                                icon: Icons.trash;
+                                quiet: true;
+                                tooltip: "Supprimer l'étape";
+                                clicked => {
+                                    Ed.remove-macro-step(i);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            ActionButton {
+                text: "Ajouter une étape";
+                icon: Icons.plus;
+                primary: true;
+                enabled: Ed.macro-steps.length < 64;
+                clicked => {
+                    Ed.add-macro-step();
+                }
+            }
+            ActionButton {
+                text: "Tout effacer";
+                icon: Icons.trash;
+                enabled: Ed.macro-steps.length > 0;
+                clicked => {
+                    Ed.clear-macro();
+                }
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: Ed.macro-info;
+                font-size: 12px;
+                color: Theme.text-muted;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            text: "« Avec la préc. » fait démarrer l'étape en même temps que la précédente, pour les combinaisons (par exemple Bas + Carré).";
+            font-size: 12px;
+            color: Theme.text-faint;
+            wrap: word-wrap;
         }
     }
 }
@@ -1160,7 +1346,7 @@ export component ProfilesPage {
             }
         }
         Pills {
-            items: ["Général", "Boutons", "Sticks", "Gâchettes", "Lumière", "Pavé tactile", "Gyroscope"];
+            items: ["Général", "Boutons", "Sticks", "Gâchettes", "Lumière", "Pavé tactile", "Gyroscope", "Macro"];
             current <=> Ed.tab;
         }
         ScrollView {
@@ -1180,6 +1366,7 @@ export component ProfilesPage {
                 if Ed.tab == 4: LightTab { }
                 if Ed.tab == 5: TouchTab { }
                 if Ed.tab == 6: GyroTab { }
+                if Ed.tab == 7: MacroTab { }
             }
         }
     }

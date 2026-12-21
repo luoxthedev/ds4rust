@@ -5,8 +5,8 @@
 
 use crate::dualsense::{Button, Calibration, Input, Motion, BUTTON_COUNT, SENSOR_TICKS_PER_SECOND};
 use crate::profile::{
-    Action, Curve, GyroActivation, GyroAxis, GyroMode, GyroTrigger, MouseButton, PadButton, Profile, Special,
-    StickOutput, StickSettings, TouchMode, TriggerSettings,
+    Action, Curve, GyroActivation, GyroAxis, GyroMode, GyroTrigger, MacroMode, MouseButton, PadButton, Profile,
+    Special, StickOutput, StickSettings, TouchMode, TriggerSettings,
 };
 
 /// Manette virtuelle, indépendante du type (Xbox 360 ou DualShock 4).
@@ -79,6 +79,16 @@ pub struct Frame {
     /// Actions spéciales déclenchées par un appui pendant ce rapport.
     pub specials: Vec<Special>,
     pub gyro_active: bool,
+}
+
+fn mouse_mask(m: MouseButton) -> u8 {
+    match m {
+        MouseButton::Left => mouse_bit::LEFT,
+        MouseButton::Right => mouse_bit::RIGHT,
+        MouseButton::Middle => mouse_bit::MIDDLE,
+        MouseButton::Back => mouse_bit::BACK,
+        _ => mouse_bit::FORWARD,
+    }
 }
 
 /// Pixels par degré de rotation de la manette, à la sensibilité 1.
@@ -230,11 +240,86 @@ pub struct Processor {
     tap: Option<TapSession>,
     tap_release: Option<(f64, u8)>,
     last_touch_x: u16,
+    /// Macro en cours : début du passage actuel (s) et temps déjà joué (ms).
+    macro_start: Option<f64>,
+    macro_played_ms: f64,
+    /// Mode interrupteur : la boucle tourne.
+    macro_looping: bool,
 }
 
 impl Processor {
     pub fn new() -> Self {
         Processor::default()
+    }
+
+    fn macro_pressed(&mut self, mode: MacroMode, now: f64) {
+        match mode {
+            MacroMode::Once | MacroMode::WhileHeld => self.macro_start = Some(now),
+            MacroMode::Toggle => {
+                self.macro_looping = !self.macro_looping;
+                self.macro_start = self.macro_looping.then_some(now);
+            }
+        }
+        self.macro_played_ms = -1.0;
+    }
+
+    /// Ajoute au rapport les entrées de la macro en cours.
+    fn play_macro(&mut self, profile: &Profile, held: bool, now: f64, f: &mut Frame) {
+        let m = &profile.macro_seq;
+        if m.mode == MacroMode::WhileHeld && !held {
+            self.macro_start = None;
+        }
+        if m.mode != MacroMode::Toggle {
+            self.macro_looping = false;
+        }
+        let Some(start) = self.macro_start else { return };
+        let (spans, total) = m.timeline();
+        if spans.is_empty() {
+            self.macro_start = None;
+            return;
+        }
+        // Un passage dure au moins 20 ms, pour ne pas boucler à vide.
+        let total = total.max(20) as f64;
+        let mut t = (now - start) * 1000.0;
+        if t >= total {
+            let looping = match m.mode {
+                MacroMode::Once => false,
+                MacroMode::WhileHeld => held,
+                MacroMode::Toggle => self.macro_looping,
+            };
+            if !looping {
+                self.macro_start = None;
+                return;
+            }
+            self.macro_start = Some(now);
+            self.macro_played_ms = -1.0;
+            t = 0.0;
+        }
+        let before = self.macro_played_ms;
+        self.macro_played_ms = t;
+        for (step, &(s, e)) in m.steps.iter().zip(&spans) {
+            let (s, e) = (s as f64, e as f64);
+            let begins = before < s && t >= s;
+            if !(t >= s && t < e) && !begins {
+                continue;
+            }
+            match step.action {
+                Action::Pad(p) => {
+                    f.pad.buttons |= p.mask();
+                    match p {
+                        PadButton::LT => f.pad.lt = 1.0,
+                        PadButton::RT => f.pad.rt = 1.0,
+                        _ => {}
+                    }
+                }
+                Action::Key(vk) => f.keys.insert(vk),
+                Action::Mouse(MouseButton::WheelUp) if begins => f.wheel += WHEEL_DELTA as i32,
+                Action::Mouse(MouseButton::WheelDown) if begins => f.wheel -= WHEEL_DELTA as i32,
+                Action::Mouse(MouseButton::WheelUp | MouseButton::WheelDown) => {}
+                Action::Mouse(other) => f.mouse_buttons |= mouse_mask(other),
+                _ => {}
+            }
+        }
     }
 
     /// Demande un recalibrage du gyroscope (manette posée, immobile, pendant 1,5 s).
@@ -271,6 +356,7 @@ impl Processor {
         let l2_pressed = input.l2 as f32 > (profile.l2.deadzone * 255.0).max(30.0);
         let r2_pressed = input.r2 as f32 > (profile.r2.deadzone * 255.0).max(30.0);
         let mut pressed_now = 0u32;
+        let mut macro_held = false;
         for b in Button::ALL {
             let i = b.index();
             let pressed = match b {
@@ -327,13 +413,7 @@ impl Processor {
                     }
                     other => {
                         if on {
-                            f.mouse_buttons |= match other {
-                                MouseButton::Left => mouse_bit::LEFT,
-                                MouseButton::Right => mouse_bit::RIGHT,
-                                MouseButton::Middle => mouse_bit::MIDDLE,
-                                MouseButton::Back => mouse_bit::BACK,
-                                _ => mouse_bit::FORWARD,
-                            };
+                            f.mouse_buttons |= mouse_mask(other);
                         }
                     }
                 },
@@ -347,9 +427,16 @@ impl Processor {
                         f.specials.push(s);
                     }
                 }
+                Action::Macro => {
+                    macro_held = true;
+                    if edge {
+                        self.macro_pressed(profile.macro_seq.mode, now);
+                    }
+                }
                 Action::Default | Action::Disabled => {}
             }
         }
+        self.play_macro(profile, macro_held, now, &mut f);
         let prev_pressed = self.prev_pressed;
         self.prev_pressed = pressed_now;
 
@@ -751,6 +838,65 @@ mod tests {
 
     fn run(p: &mut Processor, input: &Input, profile: &Profile, t: f64) -> Frame {
         p.process(input, profile, &Calibration::default(), t)
+    }
+
+    fn macro_profile(mode: MacroMode) -> Profile {
+        use crate::profile::MacroStep;
+        let mut profile = Profile::default();
+        profile.macro_seq.mode = mode;
+        // A 100 ms, pause 50 ms, puis touche Q 100 ms en même temps que la souris (clic gauche).
+        profile.macro_seq.steps = vec![
+            MacroStep { action: Action::Pad(PadButton::A), hold_ms: 100, gap_ms: 50, with_previous: false },
+            MacroStep { action: Action::Key(0x51), hold_ms: 100, gap_ms: 0, with_previous: false },
+            MacroStep { action: Action::Mouse(MouseButton::Left), hold_ms: 100, gap_ms: 0, with_previous: true },
+        ];
+        profile
+    }
+
+    #[test]
+    fn mic_button_plays_the_macro_once() {
+        let profile = macro_profile(MacroMode::Once);
+        let mut p = Processor::new();
+        let idle = Input::default();
+        let f = run(&mut p, &press(Button::Mute), &profile, 1.0);
+        assert!(f.pad.pressed(PadButton::A));
+        let f = run(&mut p, &idle, &profile, 1.12);
+        assert!(!f.pad.pressed(PadButton::A) && !f.keys.contains(0x51), "pause entre deux étapes");
+        let f = run(&mut p, &idle, &profile, 1.2);
+        assert!(f.keys.contains(0x51) && f.mouse_buttons & mouse_bit::LEFT != 0, "étapes simultanées");
+        let f = run(&mut p, &idle, &profile, 1.3);
+        assert_eq!(f, Frame::default(), "macro terminée, pas de boucle");
+        let f = run(&mut p, &idle, &profile, 2.0);
+        assert_eq!(f, Frame::default());
+    }
+
+    #[test]
+    fn macro_loops_while_held_and_toggles() {
+        let profile = macro_profile(MacroMode::WhileHeld);
+        let mut p = Processor::new();
+        let held = press(Button::Mute);
+        run(&mut p, &held, &profile, 1.0);
+        // Un passage dure 250 ms : il recommence tant que le bouton reste appuyé.
+        let f = run(&mut p, &held, &profile, 1.26);
+        assert!(f.pad.pressed(PadButton::A));
+        let f = run(&mut p, &Input::default(), &profile, 1.27);
+        assert_eq!(f, Frame::default(), "relâché : la macro s'arrête");
+
+        let profile = macro_profile(MacroMode::Toggle);
+        let mut p = Processor::new();
+        run(&mut p, &held, &profile, 1.0);
+        let f = run(&mut p, &Input::default(), &profile, 1.26);
+        assert!(f.pad.pressed(PadButton::A), "la boucle continue sans maintenir");
+        run(&mut p, &held, &profile, 1.3);
+        let f = run(&mut p, &Input::default(), &profile, 1.31);
+        assert_eq!(f, Frame::default(), "deuxième appui : arrêt");
+    }
+
+    #[test]
+    fn empty_macro_does_nothing() {
+        let profile = Profile::default();
+        let mut p = Processor::new();
+        assert_eq!(run(&mut p, &press(Button::Mute), &profile, 1.0), Frame::default());
     }
 
     #[test]
